@@ -22,7 +22,7 @@ const DEFAULT_PREFIX = ',';
 const BANNER_URL = 'https://cdn.discordapp.com/attachments/1570187994969804880/1576596227405906111/banner-3.jpg?ex=6b0d7f28&is=6b0c2da8&hm=a490fc55bd0d5ac1ad18a80ca52c9fc83e1219308680e36ea4adb10caa6eaa84&68&';
 const OWNER_ID = '1530872106399567941';
 const SUPPORT_URL = 'https://discord.gg/46Vn9pdtPF';
-const WEBSITE_URL = 'https://farewaves.vercel.app/';
+const WEBSITE_URL = 'https://farelol.vercel.app/';
 const INVITE_URL = 'https://discord.com/oauth2/authorize?client_id=1514506916993306744&permissions=8&integration_type=0&scope=bot+applications.commands';
 
 // Stops the owner @mention in the help text from pinging them every time
