@@ -75,6 +75,13 @@ const client = new Client({
 });
 
 // ======================
+// WEBSITE STATS + LIVE HEALTH API
+// ======================
+const loadedEventModules = new Set();
+let cpuBaseline = process.cpuUsage();
+let cpuBaselineAt = Date.now();
+
+// ======================
 // WEBSITE STATS API
 // ======================
 
@@ -140,6 +147,72 @@ http.createServer((req, res) => {
             ping: client.ws.ping,
             uptime: process.uptime()
         }));
+    }
+
+    // ----------------------
+    // LIVE SERVICE HEALTH
+    // ----------------------
+    if (url.pathname === "/health") {
+        (async () => {
+            const now = Date.now();
+            const elapsedMs = Math.max(1, now - cpuBaselineAt);
+            const cpu = process.cpuUsage(cpuBaseline);
+            cpuBaseline = process.cpuUsage();
+            cpuBaselineAt = now;
+            let database = "unavailable";
+            try {
+                await db.get("__fare_status_probe__");
+                database = "operational";
+            } catch (error) {
+                console.error("[HEALTH] Database probe failed:", error.message);
+            }
+            const ready = client.isReady();
+            const shards = [...client.ws.shards.values()].map(shard => ({
+                id: shard.id,
+                status: shard.status,
+                ping: Number.isFinite(shard.ping) ? shard.ping : null
+            }));
+            const memory = process.memoryUsage();
+            const antinukeLoaded = loadedEventModules.has("antinuke.js");
+            const data = {
+                checkedAt: new Date(now).toISOString(),
+                bot: {
+                    ready,
+                    uptimeSeconds: process.uptime(),
+                    cpuPercent: Math.round(((cpu.user + cpu.system) / 1000 / elapsedMs) * 10000) / 100,
+                    memory: {
+                        rssBytes: memory.rss,
+                        heapUsedBytes: memory.heapUsed,
+                        heapTotalBytes: memory.heapTotal
+                    },
+                    servers: client.guilds.cache.size,
+                    users: client.guilds.cache.reduce((n, guild) => n + (guild.memberCount || 0), 0),
+                    commands: client.commands.size
+                },
+                gateway: {
+                    connected: ready && client.ws.status === 0,
+                    pingMs: Number.isFinite(client.ws.ping) && client.ws.ping >= 0 ? client.ws.ping : null,
+                    shards
+                },
+                api: { operational: true },
+                database: { operational: database === "operational" },
+                protection: {
+                    antinukeModuleLoaded: antinukeLoaded
+                }
+            };
+            const overall = data.bot.ready && data.gateway.connected && data.database.operational;
+            res.writeHead(overall ? 200 : 503, {
+                "Content-Type": "application/json",
+                "Access-Control-Allow-Origin": "*",
+                "Cache-Control": "no-store"
+            });
+            res.end(JSON.stringify({ success: true, overall, ...data }));
+        })().catch(error => {
+            console.error("[HEALTH] Endpoint failed:", error);
+            if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
+            res.end(JSON.stringify({ success: false, error: "Health check failed" }));
+        });
+        return;
     }
 
     // ----------------------
@@ -246,6 +319,7 @@ for (const file of eventFiles) {
 
     if (typeof event === "function") {
         event(client);
+        loadedEventModules.add(file);
     }
 }
 
