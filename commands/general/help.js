@@ -228,6 +228,16 @@ module.exports = {
           }))
         );
 
+      const aboutSelect = new StringSelectMenuBuilder()
+        .setCustomId('help_about')
+        .setPlaceholder('⤷ About Fare')
+        .setDisabled(disabled)
+        .addOptions(
+          { label: 'Owners', description: 'Meet Fare’s owners', value: 'owners', emoji: { name: '👑' } },
+          { label: 'Stats', description: 'See Fare’s live stats', value: 'stats', emoji: { name: '📊' } },
+          { label: 'Features', description: 'See what Fare can help with', value: 'features', emoji: { name: '✨' } }
+        );
+
       const links = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setLabel('Support').setStyle(ButtonStyle.Link).setURL(SUPPORT_URL),
         new ButtonBuilder().setLabel('Website').setStyle(ButtonStyle.Link).setURL(WEBSITE_URL)
@@ -262,6 +272,7 @@ module.exports = {
         .addSeparatorComponents(divider())
         .addActionRowComponents(
           new ActionRowBuilder().addComponents(select),
+          new ActionRowBuilder().addComponents(aboutSelect),
           links
         )
         .addTextDisplayComponents(text(`-# Command Executed by ${message.author.username}`));
@@ -294,7 +305,7 @@ module.exports = {
     // COLLECTOR
     // =========================
     const collector = loadingMsg.createMessageComponentCollector({
-      filter: (i) => i.customId === 'help_menu',
+      filter: (i) => ['help_menu', 'help_about'].includes(i.customId),
       time: 300000
     });
 
@@ -310,6 +321,51 @@ module.exports = {
               )
           ],
           flags: V2 | MessageFlags.Ephemeral
+        });
+      }
+
+      if (interaction.customId === 'help_about') {
+        let title;
+        let body;
+
+        if (interaction.values[0] === 'owners') {
+          title = '👑 Fare Owners';
+          body = `Fare is built and maintained by ${OWNER_MENTIONS}.`;
+        } else if (interaction.values[0] === 'stats') {
+          const servers = client.guilds.cache.size;
+          const members = client.guilds.cache.reduce((total, guild) => total + (guild.memberCount || 0), 0);
+          const channels = client.channels.cache.size;
+          const pingValue = client.ws.ping;
+          const ping = Number.isFinite(pingValue) && pingValue >= 0 ? `${Math.round(pingValue)}ms` : 'Connecting';
+          const uptimeSeconds = Math.floor(process.uptime());
+          const days = Math.floor(uptimeSeconds / 86400);
+          const hours = Math.floor((uptimeSeconds % 86400) / 3600);
+          const minutes = Math.floor((uptimeSeconds % 3600) / 60);
+
+          title = '📊 Fare Stats';
+          body =
+`**Servers:** ${servers.toLocaleString()}
+**Members:** ${members.toLocaleString()}
+**Channels:** ${channels.toLocaleString()}
+**Commands:** ${client.commands.size.toLocaleString()}
+**Ping:** ${ping}
+**Uptime:** ${days}d ${hours}h ${minutes}m`;
+        } else {
+          title = '✨ What Fare Can Do';
+          body = 'Fare helps with moderation, server security, automod, community utilities, profile customization, fun commands, and AI.';
+        }
+
+        return interaction.reply({
+          components: [
+            new ContainerBuilder()
+              .setAccentColor(0xD3D3D3)
+              .addTextDisplayComponents(text(`### ${title}`))
+              .addSeparatorComponents(divider())
+              .addTextDisplayComponents(text(body))
+              .addTextDisplayComponents(text(`-# Viewed by ${message.author.username}`))
+          ],
+          flags: V2 | MessageFlags.Ephemeral,
+          allowedMentions: NO_PINGS
         });
       }
 
