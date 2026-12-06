@@ -3,6 +3,28 @@ const { extractTracks, formatDuration } = require("../../utils/music");
 const { playNext } = require("../../events/musicPanel");
 const { getOrCreateMusicQueue } = require("./_utils");
 
+async function resolveSearch(node, query, isUrl) {
+    if (isUrl) return node.rest.resolve(query);
+
+    let lastResult = null;
+    let lastError = null;
+
+    for (const source of ["ytsearch", "scsearch"]) {
+        try {
+            const result = await node.rest.resolve(`${source}:${query}`);
+            lastResult = result;
+            if (extractTracks(result).some((track) => track?.encoded && track?.info)) {
+                return result;
+            }
+        } catch (error) {
+            lastError = error;
+        }
+    }
+
+    if (lastResult) return lastResult;
+    throw lastError || new Error("No playable search result was returned.");
+}
+
 module.exports = {
     name: "play",
     aliases: ["p"],
@@ -36,7 +58,7 @@ module.exports = {
             }
 
             const isUrl = /^https?:\/\//i.test(query);
-            const result = await node.rest.resolve(isUrl ? query : `ytsearch:${query}`);
+            const result = await resolveSearch(node, query, isUrl);
             const resolvedTracks = extractTracks(result)
                 .filter((track) => track?.encoded && track?.info);
 

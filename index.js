@@ -249,6 +249,7 @@ http.createServer((req, res) => {
 }).listen(process.env.PORT || 3000);
 
 client.commands = new Collection();
+client.queues = new Map();
 const cooldowns = new Collection();
 
 // =========================
@@ -312,7 +313,7 @@ const eventFiles = fs
     .filter(file => file.endsWith(".js"));
 
 for (const file of eventFiles) {
-    if (["lavalink.js", "musicButtons.js", "musicPanel.js"].includes(file)) continue;
+    if (file === "musicPanel.js") continue;
 
     const filePath = path.join(eventPath, file);
     const event = require(filePath);
@@ -339,7 +340,6 @@ function loadCommands(directory) {
         const entryPath = path.join(directory, entry.name);
 
         if (entry.isDirectory()) {
-            if (entry.name.toLowerCase() === "music") continue;
             loadCommands(entryPath);
             continue;
         }

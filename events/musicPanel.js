@@ -4,13 +4,7 @@ const {
     ButtonBuilder,
     ButtonStyle
 } = require("discord.js");
-
-function msToTime(ms) {
-    const totalSec = Math.floor(ms / 1000);
-    const min = Math.floor(totalSec / 60);
-    const sec = totalSec % 60;
-    return `${min}:${sec.toString().padStart(2, "0")}`;
-}
+const { extractTracks, formatDuration } = require("../utils/music");
 
 async function deleteNowPlaying(queue) {
     const msg = queue.nowPlayingMessage;
@@ -32,13 +26,14 @@ async function sendNowPlaying(client, guildId, track) {
     const nowPlayingEmbed = new EmbedBuilder()
         .setColor("#FFFFFF")
         .setTitle("Now Playing")
-        .setThumbnail(track.info.artworkUrl || null)
         .setDescription(
-            `<:youtube:1545131580090097725> **${track.info.title}**\n\n` +
-            `Duration: \`${msToTime(track.info.length)}\`\n` +
+            `<:youtube:1545131580090097725> **${track.info?.title || "Unknown track"}**\n\n` +
+            `Duration: \`${formatDuration(track.info?.length)}\`\n` +
             `Requested by ${track.requestedBy || "Unknown"}`
         )
         .setFooter({ text: "Fare Music" });
+
+    if (track.info.artworkUrl) nowPlayingEmbed.setThumbnail(track.info.artworkUrl);
 
     const row1 = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("music_previous").setEmoji("<:music_previous:1533525855530258442>").setStyle(ButtonStyle.Secondary),
@@ -62,34 +57,129 @@ async function sendNowPlaying(client, guildId, track) {
     queue.nowPlayingMessage = msg;
 }
 
-async function playNext(client, guildId) {
+async function findAutoplayTrack(queue, previousTrack) {
+    const node = queue.player?.node;
+    const query = [previousTrack.info?.author, previousTrack.info?.title]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
+    if (!node?.rest?.resolve || !query) return null;
+
+    const playedTracks = new Set(
+        [previousTrack, ...queue.history]
+            .map((track) => track?.encoded)
+            .filter(Boolean)
+    );
+    let nextTrack = null;
+
+    for (const source of ["ytsearch", "scsearch"]) {
+        try {
+            const result = await node.rest.resolve(`${source}:${query}`);
+            nextTrack = extractTracks(result).find((track) =>
+                track?.encoded && track?.info && !playedTracks.has(track.encoded)
+            );
+            if (nextTrack) break;
+        } catch (error) {
+            console.warn(`MUSIC AUTOPLAY ${source} ERROR:`, error?.message || String(error));
+        }
+    }
+
+    if (nextTrack) nextTrack.requestedBy = "Fare Autoplay";
+    return nextTrack || null;
+}
+
+async function playNext(client, guildId, { forceAdvance = false, trackEncoded = null } = {}) {
     const queue = client.queues.get(guildId);
-    if (!queue) return;
-
-    // If looping, replay the same track instead of advancing
-    if (queue.loop && queue.current) {
-        queue.player.playTrack({ track: { encoded: queue.current.encoded } });
-        return;
+    if (!queue) return false;
+    if (queue.advancing) {
+        if (
+            !trackEncoded ||
+            trackEncoded !== queue.current?.encoded ||
+            trackEncoded === queue.advancingFrom
+        ) return false;
+        queue.advancePending = true;
+        queue.advancePendingForce = Boolean(queue.advancePendingForce || forceAdvance);
+        return false;
     }
 
-    if (queue.current) {
-        queue.history.push(queue.current);
-        if (queue.history.length > 20) queue.history.shift();
+    queue.advancing = true;
+    queue.advancingFrom = queue.current?.encoded || null;
+
+    try {
+        // If looping, replay the same track instead of advancing.
+        if (queue.loop && queue.current && !forceAdvance) {
+            await queue.player.playTrack({ track: { encoded: queue.current.encoded } });
+            return true;
+        }
+
+        const previousTrack = queue.current;
+        if (previousTrack) {
+            queue.history.push(previousTrack);
+            if (queue.history.length > 20) queue.history.shift();
+        }
+
+        let track = queue.tracks.shift();
+        if (!track && queue.autoplay && previousTrack) {
+            try {
+                track = await findAutoplayTrack(queue, previousTrack);
+            } catch (error) {
+                console.error("MUSIC AUTOPLAY ERROR:", error?.message || String(error));
+            }
+        }
+
+        if (!track) {
+            queue.playing = false;
+            queue.paused = false;
+            queue.current = null;
+            await deleteNowPlaying(queue);
+
+            if (!queue.twentyFourSeven) {
+                client.queues.delete(guildId);
+                try {
+                    await client.shoukaku.leaveVoiceChannel(guildId);
+                } catch (error) {
+                    console.warn("Could not disconnect idle music player:", error?.message || String(error));
+                }
+            }
+            return false;
+        }
+
+        queue.playing = true;
+        queue.paused = false;
+        queue.current = track;
+        try {
+            await queue.player.playTrack({ track: { encoded: track.encoded } });
+        } catch (error) {
+            console.error("MUSIC PLAY ERROR:", error?.message || String(error));
+            queue.playing = false;
+            queue.paused = false;
+            queue.current = null;
+            queue.tracks.unshift(track);
+            return false;
+        }
+
+        try {
+            await sendNowPlaying(client, guildId, track);
+        } catch (error) {
+            console.error("MUSIC PANEL ERROR:", error?.message || String(error));
+        }
+        return true;
+    } finally {
+        queue.advancing = false;
+        queue.advancingFrom = null;
+        if (queue.advancePending) {
+            const pendingForceAdvance = Boolean(queue.advancePendingForce);
+            queue.advancePending = false;
+            queue.advancePendingForce = false;
+            queueMicrotask(() => {
+                if (client.queues.get(guildId) !== queue) return;
+                void playNext(client, guildId, { forceAdvance: pendingForceAdvance }).catch((error) => {
+                    console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
+                });
+            });
+        }
     }
-
-    const track = queue.tracks.shift();
-
-    if (!track) {
-        queue.playing = false;
-        queue.current = null;
-        await deleteNowPlaying(queue);
-        return;
-    }
-
-    queue.playing = true;
-    queue.current = track;
-    await queue.player.playTrack({ track: { encoded: track.encoded } });
-    await sendNowPlaying(client, guildId, track);
 }
 
 module.exports = { sendNowPlaying, deleteNowPlaying, playNext };

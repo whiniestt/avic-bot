@@ -238,8 +238,9 @@ async function loop(message, args, client) {
 }
 
 async function twentyFourSeven(message, args, client) {
-    const queue = getQueue(message, client);
-    if (!queue) return;
+    const result = await getOrCreateMusicQueue(message, client);
+    if (result.error) return message.reply(result.error);
+    const { queue } = result;
 
     queue.twentyFourSeven = !queue.twentyFourSeven;
     if (!queue.twentyFourSeven && !queue.current && !queue.tracks.length) {

@@ -6,15 +6,31 @@ function initializePlayerEvents(client, guildId, queue) {
     const { player } = queue;
 
     player.on("end", (event) => {
-        if (event?.reason === "replaced" || event?.reason === "cleanup") return;
-        void playNext(client, guildId);
+        const reason = String(event?.reason || "").toLowerCase();
+        if (reason === "replaced" || reason === "cleanup") return;
+        void playNext(client, guildId, {
+            forceAdvance: reason === "stopped" || reason === "loadfailed",
+            trackEncoded: event?.track?.encoded || queue.current?.encoded
+        }).catch((error) => {
+            console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
+        });
     });
     player.on("exception", (error) => {
         console.error("MUSIC STREAM ERROR:", error?.message || String(error));
-        void playNext(client, guildId);
+        void playNext(client, guildId, {
+            forceAdvance: true,
+            trackEncoded: queue.current?.encoded
+        }).catch((advanceError) => {
+            console.error("MUSIC QUEUE ADVANCE ERROR:", advanceError?.message || String(advanceError));
+        });
     });
     player.on("stuck", () => {
-        void playNext(client, guildId);
+        void playNext(client, guildId, {
+            forceAdvance: true,
+            trackEncoded: queue.current?.encoded
+        }).catch((error) => {
+            console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
+        });
     });
     player.on("closed", async () => {
         if (client.queues.get(guildId) !== queue) return;
@@ -81,6 +97,9 @@ async function getOrCreateMusicQueue(message, client) {
             filterPreset: null,
             filterEnabled: false,
             advancing: false,
+            advancingFrom: null,
+            advancePending: false,
+            advancePendingForce: false,
             nowPlayingMessage: null
         };
 
