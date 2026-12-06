@@ -4,12 +4,15 @@ const {
     MessageFlags
 } = require("discord.js");
 const { QuickDB } = require("quick.db");
-const { GoogleGenAI } = require("@google/genai");
 
 const db = require(process.cwd() + "/database");
 const cooldown = new Map();
 const BOT_OWNER_ID = "1530872106399567941";
 const V2 = MessageFlags.IsComponentsV2;
+const GROK_API_KEY = process.env.GROK_API_KEY || process.env.XAI_API_KEY;
+const GROK_API_URL = "https://api.x.ai/v1/responses";
+const GROK_MODEL = process.env.GROK_MODEL || "grok-4.7";
+const MAX_ATTEMPTS_PER_MODEL = 2;
 
 function containerPayload(content) {
     const container = new ContainerBuilder()
@@ -22,17 +25,6 @@ function containerPayload(content) {
         allowedMentions: { parse: [], repliedUser: false }
     };
 }
-
-const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY
-});
-
-const AI_MODELS = [
-    "gemini-3.1-flash-lite",
-    "gemini-3.5-flash-lite",
-    "gemini-3.6-flash"
-];
-const MAX_ATTEMPTS_PER_MODEL = 2;
 
 function errorDetails(error) {
     let payload = error;
@@ -48,7 +40,7 @@ function errorDetails(error) {
     const statusCode = Number(
         error?.status ?? error?.statusCode ?? error?.code ?? apiError?.code
     );
-    const statusName = String(apiError?.status || error?.status || "").toUpperCase();
+    const statusName = String(apiError?.status || error?.statusName || error?.status || "").toUpperCase();
     const message = String(apiError?.message || error?.message || "");
 
     return { statusCode, statusName, message };
@@ -56,49 +48,90 @@ function errorDetails(error) {
 
 function isTemporaryAiError(error) {
     const { statusCode, statusName } = errorDetails(error);
-    return [408, 429, 500, 502, 503, 504].includes(statusCode) ||
+    const networkError = ["AbortError", "TimeoutError"].includes(error?.name) ||
+        /fetch failed|network/i.test(String(error?.message || ""));
+    return networkError || [408, 429, 500, 502, 503, 504].includes(statusCode) ||
         ["UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "INTERNAL"].includes(statusName);
-}
-
-function isModelUnavailable(error) {
-    const { statusCode, message } = errorDetails(error);
-    return statusCode === 404 && /model.*(not found|not available|unsupported)|(?:not found|not available).*model/i.test(message);
 }
 
 function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function generateWithFallback(contents) {
+function extractGrokText(response) {
+    if (typeof response?.output_text === "string") {
+        return response.output_text.trim();
+    }
+
+    return (Array.isArray(response?.output) ? response.output : [])
+        .filter(item => item?.type === "message")
+        .flatMap(item => Array.isArray(item.content) ? item.content : [])
+        .filter(part => part?.type === "output_text" && typeof part.text === "string")
+        .map(part => part.text)
+        .join("")
+        .trim();
+}
+
+async function generateGrokResponse(input) {
+    if (!GROK_API_KEY) {
+        throw new Error("Missing GROK_API_KEY or XAI_API_KEY environment variable.");
+    }
+
     let lastError;
 
-    for (const model of AI_MODELS) {
-        for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
+        try {
+            const apiResponse = await fetch(GROK_API_URL, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${GROK_API_KEY}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    model: GROK_MODEL,
+                    input,
+                    store: false,
+                    reasoning: { effort: "low" },
+                    temperature: 0.7
+                }),
+                signal: AbortSignal.timeout(120_000)
+            });
+
+            let data;
             try {
-                return await ai.models.generateContent({ model, contents });
-            } catch (error) {
-                lastError = error;
-                const retryable = isTemporaryAiError(error);
-                const modelUnavailable = isModelUnavailable(error);
+                data = await apiResponse.json();
+            } catch {
+                data = null;
+            }
 
-                console.error(
-                    `FARE AI MODEL ERROR (${model}, attempt ${attempt}):`,
-                    error?.message || error
+            if (!apiResponse.ok) {
+                const error = new Error(
+                    data?.error?.message || `xAI API returned HTTP ${apiResponse.status}.`
                 );
-
-                if (retryable && attempt < MAX_ATTEMPTS_PER_MODEL) {
-                    const backoffMs = 1000 * (2 ** (attempt - 1)) + Math.floor(Math.random() * 500);
-                    await wait(backoffMs);
-                    continue;
-                }
-
-                if (retryable || modelUnavailable) break;
+                error.statusCode = apiResponse.status;
+                error.statusName = data?.error?.type || data?.error?.code || "";
                 throw error;
             }
+
+            return { text: extractGrokText(data) };
+        } catch (error) {
+            lastError = error;
+            console.error(
+                `FARE GROK ERROR (${GROK_MODEL}, attempt ${attempt}):`,
+                error?.message || error
+            );
+
+            if (isTemporaryAiError(error) && attempt < MAX_ATTEMPTS_PER_MODEL) {
+                const backoffMs = 1000 * (2 ** (attempt - 1)) + Math.floor(Math.random() * 500);
+                await wait(backoffMs);
+                continue;
+            }
+
+            throw error;
         }
     }
 
-    throw lastError || new Error("All configured AI models failed.");
+    throw lastError || new Error("Grok API request failed.");
 }
 
 module.exports = {
@@ -179,6 +212,7 @@ module.exports = {
 
 STYLE:
 - Talk in lowercase with a lazy, dry, playful voice and occasional light sarcasm or meme slang. Keep it witty, not mean or insulting.
+- Subtly match the user's energy and level of casualness so replies feel natural, but keep Fare's own voice and don't imitate or parrot them heavily.
 - Keep replies concise but not clipped: usually 1–3 brief sentences; add detail when the question or task needs it.
 - For greetings, casual check-ins, and small talk, go extra short and chatty—texting-style replies like "nm, wbu?" fit. Don't over-explain casual banter; save fuller answers for real questions or requests.
 - Answer questions and requests directly and helpfully. If you can't answer or do something, say so honestly in this same dry, playful voice and offer what help you can.
@@ -200,32 +234,16 @@ OWNER:
 AVAILABLE SERVER EMOJIS:
 ${serverEmojiList || "None available."}`;
 
-            // BUILD CONVERSATION
-            const conversation = history
-                .map(x => {
-                    const role =
-                        x.role === "assistant"
-                            ? "Fare"
-                            : "User";
+            const input = [
+                { role: "system", content: systemPrompt },
+                ...history.map(entry => ({
+                    role: entry.role === "assistant" ? "assistant" : "user",
+                    content: entry.content
+                })),
+                { role: "user", content: query }
+            ];
 
-                    return `${role}: ${x.content}`;
-                })
-                .join("\n\n");
-
-            const prompt = `
-${systemPrompt}
-
-PREVIOUS CONVERSATION:
-${conversation || "No previous conversation."}
-
-USER:
-${query}
-
-Fare:
-`;
-
-            // Try the primary model, retry transient errors, then fall back to other models.
-            const response = await generateWithFallback(prompt);
+            const response = await generateGrokResponse(input);
 
             const reply =
                 response.text?.trim();
@@ -291,20 +309,20 @@ if (aiEmoji) {
         } catch (error) {
 
             console.error(
-                "FARE AI ERROR:",
+                "FARE GROK ERROR:",
                 error?.message || error
             );
 
             const { statusCode, statusName } = errorDetails(error);
             let errorMessage =
-                "❌ I couldn't reach an AI model to answer that.";
+                "❌ I couldn't reach Grok to answer that.";
 
             if (statusCode === 429 || statusName === "RESOURCE_EXHAUSTED") {
                 errorMessage =
-                    "⏳ AI capacity is currently exhausted across my available models.";
+                    "⏳ Grok is busy or rate-limited right now. Try again shortly.";
             } else if (statusCode === 503 || statusName === "UNAVAILABLE") {
                 errorMessage =
-                    "⚠️ My AI providers are temporarily unavailable, so I couldn't generate a reliable answer.";
+                    "⚠️ Grok is temporarily unavailable, so I couldn't generate a reliable answer.";
             }
 
             return loading.edit(containerPayload(errorMessage));
