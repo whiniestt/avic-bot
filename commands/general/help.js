@@ -20,7 +20,7 @@ const { OWNER_IDS } = require('../../utils/entitlements');
 const cooldown = new Set();
 const DEFAULT_PREFIX = ',';
 
-const BANNER_URL = 'https://raw.githubusercontent.com/whiniestt/avic-bot/main/assets/help-menu-banner.png';
+const BANNER_URL = 'https://raw.githubusercontent.com/whiniestt/avic-bot/main/assets/help-menu-banner-v2.png';
 const OWNER_MENTIONS = OWNER_IDS.map(id => `<@${id}>`).join(' & ');
 const SUPPORT_URL = 'https://discord.gg/46Vn9pdtPF';
 const WEBSITE_URL = 'https://farelol.vercel.app/';
