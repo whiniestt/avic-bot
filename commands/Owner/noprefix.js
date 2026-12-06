@@ -1,6 +1,7 @@
 const { EmbedBuilder } = require('discord.js');
 const db = require(process.cwd() + '/database');
 const {
+    isBotOwner,
     NO_PREFIX_DURATIONS,
     activateNoPrefix,
     hasStandaloneNoPrefix,
@@ -8,11 +9,6 @@ const {
     formatDuration,
     formatExpiration
 } = require(process.cwd() + '/utils/entitlements');
-
-const OWNER_IDS = [
-    '1306606920836055043',
-    '1530872106399567941'
-];
 
 function replyEmbed(message, title, description, color = '#D3D3D3') {
     return message.reply({
@@ -30,11 +26,11 @@ module.exports = {
     name: 'noprefix',
 
     async execute(message, args) {
-        if (!OWNER_IDS.includes(message.author.id)) {
+        if (!isBotOwner(message.author.id)) {
             return replyEmbed(
                 message,
                 'Owner Only',
-                '<:WarningIcon:1514708751385497721> Only my owner can use this command.',
+                '<:WarningIcon:1514708751385497721> Only my owners can use this command.',
                 '#FF7F7F'
             );
         }

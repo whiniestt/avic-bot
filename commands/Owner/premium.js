@@ -1,7 +1,8 @@
 const { EmbedBuilder } = require('discord.js');
 const db = require('../../database');
 const {
-  OWNER_ID,
+  OWNER_IDS,
+  isBotOwner,
   PREMIUM_DURATIONS,
   activatePremium,
   hasPremium,
@@ -30,7 +31,7 @@ async function listPremiumMembers(message) {
 
   for (const entry of entries) {
     const userId = entry.id.slice('premium_'.length);
-    if (userId === OWNER_ID || seen.has(userId)) continue;
+    if (isBotOwner(userId) || seen.has(userId)) continue;
     if (!(await hasPremium(userId))) continue;
 
     const grant = await db.get(entry.id);
@@ -44,7 +45,7 @@ async function listPremiumMembers(message) {
     seen.add(userId);
   }
 
-  users.unshift(`<@${OWNER_ID}> — owner access (permanent)`);
+  users.unshift(...OWNER_IDS.map(userId => `<@${userId}> — owner access (permanent)`));
 
   const visibleUsers = users.slice(0, 40);
   if (users.length > visibleUsers.length) {
@@ -62,11 +63,11 @@ module.exports = {
   name: 'premium',
 
   async execute(message, args) {
-    if (message.author.id !== OWNER_ID) {
+    if (!isBotOwner(message.author.id)) {
       return replyEmbed(
         message,
         'Owner Only',
-        '<:WarningIcon:1514708751385497721> Only Fare’s owner can manage Premium.',
+        '<:WarningIcon:1514708751385497721> Only Fare’s owners can manage Premium.',
         '#FF7F7F'
       );
     }
@@ -88,11 +89,11 @@ module.exports = {
         );
       }
 
-      if (target.id === OWNER_ID) {
+      if (isBotOwner(target.id)) {
         return replyEmbed(
           message,
           'Owner Access',
-          'The bot owner has permanent Premium access.',
+          'Bot owners have permanent Premium access.',
           '#FF7F7F'
         );
       }

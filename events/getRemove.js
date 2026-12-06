@@ -1,10 +1,9 @@
-// Replace with your Discord User ID
-const OWNER_ID = "1530872106399567941";
+const { isBotOwner } = require("../utils/entitlements");
 
 module.exports = (client) => {
     client.on("messageCreate", async (message) => {
         if (message.author.bot) return;
-        if (message.author.id !== OWNER_ID) return;
+        if (!isBotOwner(message.author.id)) return;
 
         // Matches: ,get remove <server-link> (or !get remove <server-link>)
         const match = message.content.match(/^[!,]get\s+remove\s+(\S+)/i);

@@ -4,6 +4,7 @@ const {
   ButtonBuilder,
   ButtonStyle
 } = require("discord.js");
+const { OWNER_IDS } = require("../../utils/entitlements");
 
 module.exports = {
   name: "botinfo",
@@ -34,6 +35,7 @@ module.exports = {
       1024 /
       1024
     ).toFixed(1);
+    const owners = OWNER_IDS.map(id => `<@${id}>`).join(" and ");
 
     const embed = new EmbedBuilder()
       .setColor("#D3D3D3")
@@ -57,7 +59,7 @@ Using **${memory} MB** of memory.
 
 Read the **documentation** for detailed guides & commands, visit our **website** for updates, or join the **support server** for help.
 
-Bot Developed by <@1530872106399567941>`
+Bot Developed by ${owners}`
       )
       .setFooter({
         text: `Requested by ${message.author.username}`,

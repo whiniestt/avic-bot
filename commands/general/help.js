@@ -15,12 +15,13 @@ const {
 } = require('discord.js');
 
 const db = require('../../database');
+const { OWNER_IDS } = require('../../utils/entitlements');
 
 const cooldown = new Set();
 const DEFAULT_PREFIX = ',';
 
 const BANNER_URL = 'https://cdn.discordapp.com/attachments/1570187994969804880/1576596227405906111/banner-3.jpg?ex=6b0d7f28&is=6b0c2da8&hm=a490fc55bd0d5ac1ad18a80ca52c9fc83e1219308680e36ea4adb10caa6eaa84&68&';
-const OWNER_ID = '1530872106399567941';
+const OWNER_MENTIONS = OWNER_IDS.map(id => `<@${id}>`).join(' & ');
 const SUPPORT_URL = 'https://discord.gg/46Vn9pdtPF';
 const WEBSITE_URL = 'https://farelol.vercel.app/';
 const INVITE_URL = 'https://discord.com/oauth2/authorize?client_id=1514506916993306744&permissions=8&integration_type=0&scope=bot+applications.commands';
@@ -253,7 +254,7 @@ module.exports = {
 `<:slash:1514699274917511248> **Prefix:** ${prefixDisplay}
 <:dev:1514699929199706143> **Commands:** \`${client.commands.size}\`
 <:general:1514699942181081261> **Modules:** \`${CATEGORIES.length}\`
-<:crown:1514699539657920592> **Bot Owner:** <@${OWNER_ID}>
+<:crown:1514699539657920592> **Bot Owners:** ${OWNER_MENTIONS}
 
 -# **Thanks for using [Fare](${INVITE_URL})!**`
           )

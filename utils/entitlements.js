@@ -1,6 +1,12 @@
 const db = require('../database');
 
 const OWNER_ID = '1530872106399567941';
+const OWNER_IDS = Object.freeze([OWNER_ID, '1306606920836055043']);
+
+function isBotOwner(userId) {
+  return OWNER_IDS.includes(String(userId));
+}
+
 const PREMIUM_MONTHS = Object.freeze({
   '1m': 1,
   '3m': 3,
@@ -99,17 +105,17 @@ async function activateNoPrefix(userId, duration) {
 }
 
 async function hasPremium(userId) {
-  if (userId === OWNER_ID) return true;
+  if (isBotOwner(userId)) return true;
   return hasActiveGrant(`premium_${userId}`);
 }
 
 async function hasStandaloneNoPrefix(userId) {
-  if (userId === OWNER_ID) return true;
+  if (isBotOwner(userId)) return true;
   return hasActiveGrant(`noprefix_${userId}`);
 }
 
 async function hasNoPrefix(userId) {
-  if (userId === OWNER_ID) return true;
+  if (isBotOwner(userId)) return true;
   if (await hasStandaloneNoPrefix(userId)) return true;
   return hasPremium(userId);
 }
@@ -126,6 +132,8 @@ function formatExpiration(expiresAt) {
 
 module.exports = {
   OWNER_ID,
+  OWNER_IDS,
+  isBotOwner,
   PREMIUM_DURATIONS,
   NO_PREFIX_DURATIONS,
   activatePremium,

@@ -2,6 +2,7 @@ const {
     EmbedBuilder,
     PermissionFlagsBits
 } = require("discord.js");
+const { isBotOwner } = require("../../utils/entitlements");
 
 module.exports = {
     name: "servers",
@@ -9,10 +10,8 @@ module.exports = {
 
     async execute(message, args, client) {
 
-        // ONLY BOT OWNER CAN USE THIS COMMAND
-        const OWNER_ID = "1530872106399567941";
-
-        if (message.author.id !== OWNER_ID) {
+        // ONLY BOT OWNERS CAN USE THIS COMMAND
+        if (!isBotOwner(message.author.id)) {
             return;
         }
 

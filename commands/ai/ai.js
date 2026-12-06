@@ -6,8 +6,8 @@ const {
 const { QuickDB } = require("quick.db");
 
 const db = require(process.cwd() + "/database");
+const { isBotOwner } = require(process.cwd() + "/utils/entitlements");
 const cooldown = new Map();
-const BOT_OWNER_ID = "1530872106399567941";
 const V2 = MessageFlags.IsComponentsV2;
 const GROK_API_KEY = process.env.GROK_API_KEY || process.env.XAI_API_KEY;
 const GROK_API_URL = "https://api.x.ai/v1/responses";
@@ -204,9 +204,9 @@ module.exports = {
                     .slice(0, 80)
                     .join(" ")
                 : "";
-            const userTone = userId === BOT_OWNER_ID
-                ? "The current user is Fare's owner. Be aware of that and acknowledge it when genuinely relevant, but use the same voice and level of helpfulness you use with everyone else. Do not become more formal or deferential just because this user is the owner."
-                : "The current user is not Fare's owner. Use the same voice and level of helpfulness you use with the owner.";
+            const userTone = isBotOwner(userId)
+                ? "The current user is one of Fare's owners. Be aware of that and acknowledge it when genuinely relevant, but use the same voice and level of helpfulness you use with everyone else. Do not become more formal or deferential just because this user is an owner."
+                : "The current user is not one of Fare's owners. Use the same voice and level of helpfulness you use with the owners.";
 
             const systemPrompt = `You are Fare, a Discord bot.
 
