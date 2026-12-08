@@ -35,6 +35,27 @@ const MENU_ACTION_COOLDOWN_MS = 10_000;
 const MENU_TIMEOUT_MS = 5 * 60 * 1000;
 const V2 = MessageFlags.IsComponentsV2;
 const NO_PINGS = { parse: [], repliedUser: false };
+
+const FONTS = {
+  default: 11,
+  tempo: 1,
+  sakura: 3,
+  jellybean: 4,
+  modern: 6,
+  medieval: 7,
+  '8bit': 8,
+  vampyre: 10
+};
+
+const EFFECTS = {
+  solid: 1,
+  gradient: 2,
+  neon: 3,
+  toon: 4,
+  pop: 5,
+  glow: 6
+};
+
 const text = content => new TextDisplayBuilder().setContent(content);
 const divider = () => new SeparatorBuilder()
   .setDivider(true)
@@ -58,6 +79,52 @@ function errorText(content) {
 
 function successText(content) {
   return `<:Tick:1514714190500335677> ${content}`;
+}
+
+function isHexColor(value) {
+  return /^#?[0-9a-fA-F]{6}$/.test((value || '').trim());
+}
+
+function hexToDecimal(hex) {
+  return parseInt(hex.trim().replace(/^#/, ''), 16);
+}
+
+function parseNameplateInput(fontRaw, effectRaw, colorsRaw) {
+  const font = (fontRaw || '').trim().toLowerCase();
+  const effect = (effectRaw || '').trim().toLowerCase();
+  const colors = (colorsRaw || '')
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean);
+
+  if (!Object.hasOwn(FONTS, font)) {
+    return {
+      error: `Unknown font. Options: ${Object.keys(FONTS).map(f => `\`${f}\``).join(', ')}`
+    };
+  }
+
+  if (!Object.hasOwn(EFFECTS, effect)) {
+    return {
+      error: `Unknown effect. Options: ${Object.keys(EFFECTS).map(e => `\`${e}\``).join(', ')}`
+    };
+  }
+
+  const needed = effect === 'gradient' ? 2 : 1;
+  if (colors.length !== needed || !colors.every(isHexColor)) {
+    return {
+      error: `\`${effect}\` needs ${needed} hex colour${needed > 1 ? 's' : ''}, e.g. ${needed > 1 ? '`#FFFFFF #A0A0A0`' : '`#E8E8E8`'}.`
+    };
+  }
+
+  return {
+    font,
+    effect,
+    body: {
+      display_name_font_id: FONTS[font],
+      display_name_effect_id: EFFECTS[effect],
+      display_name_colors: colors.map(hexToDecimal)
+    }
+  };
 }
 
 function publicIPv4(address) {
@@ -192,10 +259,11 @@ async function imageUrlToDataUri(value, knownSize = null) {
   return `data:${contentType};base64,${Buffer.concat(chunks).toString('base64')}`;
 }
 
-function getPrefix(message) {
-  const commandToken = (message.content || '').trim().split(/\s+/, 1)[0] || '';
-  const suffix = commandToken.match(/customi[sz]e$/i);
-  return suffix ? commandToken.slice(0, -suffix[0].length) : ',';
+function getNameplateStatus(profile) {
+  const hasFont = typeof profile?.display_name_font_id === 'number' && profile.display_name_font_id > 0;
+  const hasEffect = typeof profile?.display_name_effect_id === 'number' && profile.display_name_effect_id > 0;
+  const hasColors = Array.isArray(profile?.display_name_colors) && profile.display_name_colors.length > 0;
+  return hasFont || hasEffect || hasColors ? 'Custom' : 'Default';
 }
 
 function profileMenuContainer(guild, profile, user, botAvatarUrl, botBannerUrl) {
@@ -204,7 +272,8 @@ function profileMenuContainer(guild, profile, user, botAvatarUrl, botBannerUrl) 
     `**Nickname:** ${profile.nick || 'Default'}\n` +
     `**Avatar:** ${status(profile.avatar)}\n` +
     `**Banner:** ${status(profile.banner)}\n` +
-    `**Bio:** ${status(profile.bio)}`;
+    `**Bio:** ${status(profile.bio)}\n` +
+    `**Nameplate:** ${getNameplateStatus(profile)}`;
 
   const container = new ContainerBuilder().setAccentColor(0xD3D3D3);
   if (botBannerUrl) {
@@ -250,6 +319,7 @@ function menuRows(userId) {
     ),
     new ActionRowBuilder().addComponents(
       button('nick', 'Nickname'),
+      button('nameplate', 'Nameplate'),
       button('reset', 'Reset', ButtonStyle.Danger)
     ),
     new ActionRowBuilder().addComponents(
@@ -298,6 +368,7 @@ async function promptForReset(interaction, client, menuProfile) {
       new StringSelectMenuOptionBuilder().setLabel('Avatar').setValue('avatar'),
       new StringSelectMenuOptionBuilder().setLabel('Banner').setValue('banner'),
       new StringSelectMenuOptionBuilder().setLabel('Bio').setValue('bio'),
+      new StringSelectMenuOptionBuilder().setLabel('Nameplate').setValue('nameplate'),
       new StringSelectMenuOptionBuilder().setLabel('All').setValue('all')
     );
   const prompt = new ContainerBuilder()
@@ -331,14 +402,21 @@ async function promptForReset(interaction, client, menuProfile) {
     avatar: 'avatar',
     banner: 'banner',
     bio: 'bio',
+    nameplate: 'nameplate',
     all: 'all profile settings'
+  };
+  const emptyNameplate = {
+    display_name_font_id: 0,
+    display_name_effect_id: 0,
+    display_name_colors: []
   };
   const resetBodies = {
     nick: { nick: null },
     avatar: { avatar: null },
     banner: { banner: null },
     bio: { bio: null },
-    all: { nick: null, avatar: null, banner: null, bio: null }
+    nameplate: emptyNameplate,
+    all: { nick: null, avatar: null, banner: null, bio: null, ...emptyNameplate }
   };
   if (!Object.hasOwn(labels, target)) {
     return selection.update(componentMessage('That reset option is no longer available.', 0xED4245, true));
@@ -417,8 +495,11 @@ async function syncToServer(guild, client) {
   return { matched, notes };
 }
 
-function hasAdminPermission(member, permissionOverride = null) {
-  const permissions = permissionOverride || member?.permissions;
+function hasServerOwnerOrAdminPermission(guild, member, permissionOverride = null) {
+  if (!guild || !member) return false;
+  if (guild.ownerId && member.id === guild.ownerId) return true;
+
+  const permissions = permissionOverride || member.permissions;
   if (!permissions) return false;
 
   try {
@@ -429,6 +510,98 @@ function hasAdminPermission(member, permissionOverride = null) {
       bitfield.has(PermissionsBitField.Flags.Administrator);
   } catch {
     return false;
+  }
+}
+
+function nameplateModal(interactionId) {
+  const modal = new ModalBuilder()
+    .setCustomId(`fare_customize_nameplate:${interactionId}`)
+    .setTitle('Server nameplate');
+
+  const fontInput = new TextInputBuilder()
+    .setCustomId('customize_nameplate_font')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true)
+    .setPlaceholder('jellybean, sakura, modern, tempo, default...');
+  const fontLabel = new LabelBuilder()
+    .setLabel('Font style')
+    .setDescription('Options: default, tempo, sakura, jellybean, modern, medieval, 8bit, vampyre')
+    .setTextInputComponent(fontInput);
+
+  const effectInput = new TextInputBuilder()
+    .setCustomId('customize_nameplate_effect')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true)
+    .setPlaceholder('solid, gradient, neon, toon, pop, glow');
+  const effectLabel = new LabelBuilder()
+    .setLabel('Effect style')
+    .setDescription('Options: solid, gradient, neon, toon, pop, glow')
+    .setTextInputComponent(effectInput);
+
+  const colorsInput = new TextInputBuilder()
+    .setCustomId('customize_nameplate_colors')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true)
+    .setPlaceholder('#E8E8E8  (or two hexes for gradient: #FFFFFF #A0A0A0)');
+  const colorsLabel = new LabelBuilder()
+    .setLabel('Hex colour(s)')
+    .setDescription('1 hex for non-gradient effects, or 2 hexes separated by a space for gradient.')
+    .setTextInputComponent(colorsInput);
+
+  return modal.addLabelComponents(fontLabel, effectLabel, colorsLabel);
+}
+
+async function promptForNameplate(interaction, client, menuProfile) {
+  const modalCustomId = `fare_customize_nameplate:${interaction.id}`;
+  await interaction.showModal(nameplateModal(interaction.id));
+
+  let submitted;
+  try {
+    submitted = await interaction.awaitModalSubmit({
+      time: MENU_TIMEOUT_MS,
+      filter: modalInteraction =>
+        modalInteraction.customId === modalCustomId &&
+        modalInteraction.user.id === interaction.user.id
+    });
+  } catch {
+    return;
+  }
+
+  const fontRaw = submitted.fields.getTextInputValue('customize_nameplate_font');
+  const effectRaw = submitted.fields.getTextInputValue('customize_nameplate_effect');
+  const colorsRaw = submitted.fields.getTextInputValue('customize_nameplate_colors');
+
+  const parsed = parseNameplateInput(fontRaw, effectRaw, colorsRaw);
+  if (parsed.error) {
+    return submitted.reply(componentMessage(
+      errorText(`<@${submitted.user.id}>: ${parsed.error}`),
+      0xED4245,
+      true
+    ));
+  }
+
+  try {
+    await updateServerProfile(client, submitted.guild.id, parsed.body);
+    await refreshCustomizeMenu(
+      interaction.message,
+      submitted.guild,
+      submitted.user,
+      client,
+      menuProfile,
+      'nameplate'
+    );
+    return submitted.reply(componentMessage(
+      successText(`<@${submitted.user.id}>: Updated my server nameplate (**${parsed.font}** + **${parsed.effect}**).`),
+      0x57F287,
+      true
+    ));
+  } catch (error) {
+    console.error('SERVER PROFILE NAMEPLATE ERROR:', error);
+    return submitted.reply(componentMessage(
+      errorText(`<@${submitted.user.id}>: ${error.message || 'Discord could not update the server nameplate.'}`),
+      0xED4245,
+      true
+    ));
   }
 }
 
@@ -623,9 +796,9 @@ async function showMenu(message, client) {
       ));
     }
 
-    if (!hasAdminPermission(interaction.member, interaction.memberPermissions)) {
+    if (!hasServerOwnerOrAdminPermission(interaction.guild, interaction.member, interaction.memberPermissions)) {
       return interaction.reply(componentMessage(
-        errorText('Only server admins can change Fare’s server profile.'),
+        errorText('Only the server owner or admins with Manage Server can change Fare’s server profile.'),
         0xED4245,
         true
       ));
@@ -666,6 +839,22 @@ async function showMenu(message, client) {
         if (!interaction.replied && !interaction.deferred) {
           return interaction.reply(componentMessage(
             errorText('I could not open the text form. Please try again.'),
+            0xED4245,
+            true
+          ));
+        }
+        return;
+      }
+    }
+
+    if (action === 'nameplate') {
+      try {
+        return await promptForNameplate(interaction, client, profile);
+      } catch (error) {
+        console.error('CUSTOMIZE NAMEPLATE MODAL ERROR:', error);
+        if (!interaction.replied && !interaction.deferred) {
+          return interaction.reply(componentMessage(
+            errorText('I could not open the nameplate form. Please try again.'),
             0xED4245,
             true
           ));
@@ -730,9 +919,9 @@ module.exports = {
       ));
     }
 
-    if (!hasAdminPermission(message.member)) {
+    if (!hasServerOwnerOrAdminPermission(message.guild, message.member)) {
       return message.reply(componentMessage(
-        errorText(`<@${message.author.id}>: Only server admins can change Fare’s server profile.`),
+        errorText(`<@${message.author.id}>: Only the server owner or admins with Manage Server can change Fare’s server profile.`),
         0xED4245
       ));
     }
