@@ -59,7 +59,9 @@ setInterval(() => {
     );
 }, 60000);
 
-DefaultWebSocketManagerOptions.identifyProperties.browser = "Discord Embedded";
+DefaultWebSocketManagerOptions.identifyProperties.os = "Android";
+DefaultWebSocketManagerOptions.identifyProperties.browser = "Discord VR";
+DefaultWebSocketManagerOptions.identifyProperties.device = "Discord VR";
 
 const client = new Client({
     intents: [
@@ -395,9 +397,8 @@ const updateStatus = () => {
         status: "online",
         activities: [
             {
-                name: "custom",
-                state: `${users.toLocaleString("en-US")} Users | ${servers.toLocaleString("en-US")} Servers`,
-                type: 4
+                name: `${users.toLocaleString("en-US")} Users | ${servers.toLocaleString("en-US")} Servers`,
+                type: 3
             }
         ]
     });
