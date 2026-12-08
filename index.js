@@ -15,6 +15,7 @@ console.log("Node Version:", process.version);
 const {
     Client,
     GatewayIntentBits,
+    DefaultWebSocketManagerOptions,
     Collection,
     EmbedBuilder,
     ContainerBuilder,
@@ -57,6 +58,8 @@ setInterval(() => {
         Math.round(mem.rss / 1024 / 1024) + "MB"
     );
 }, 60000);
+
+DefaultWebSocketManagerOptions.identifyProperties.browser = "Discord Embedded";
 
 const client = new Client({
     intents: [
@@ -389,7 +392,7 @@ const updateStatus = () => {
     const servers = client.guilds.cache.size;
 
     client.user.setPresence({
-        status: "dnd",
+        status: "online",
         activities: [
             {
                 name: "custom",
