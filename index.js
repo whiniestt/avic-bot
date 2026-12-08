@@ -397,7 +397,7 @@ const updateStatus = () => {
         status: "online",
         activities: [
             {
-                name: `${users.toLocaleString("en-US")} Users | ${servers.toLocaleString("en-US")} Servers`,
+                name: `${users.toLocaleString("en-US")} Users • ${servers.toLocaleString("en-US")} Servers`,
                 type: 3
             }
         ]
