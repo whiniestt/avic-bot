@@ -259,11 +259,15 @@ async function imageUrlToDataUri(value, knownSize = null) {
   return `data:${contentType};base64,${Buffer.concat(chunks).toString('base64')}`;
 }
 
-function getNameplateStatus(profile) {
+function hasCustomNameplate(profile) {
   const hasFont = typeof profile?.display_name_font_id === 'number' && profile.display_name_font_id > 0;
   const hasEffect = typeof profile?.display_name_effect_id === 'number' && profile.display_name_effect_id > 0;
   const hasColors = Array.isArray(profile?.display_name_colors) && profile.display_name_colors.length > 0;
-  return hasFont || hasEffect || hasColors ? 'Custom' : 'Default';
+  return hasFont || hasEffect || hasColors;
+}
+
+function getNameplateStatus(profile) {
+  return hasCustomNameplate(profile) ? 'Custom' : 'Default';
 }
 
 function profileMenuContainer(guild, profile, user, botAvatarUrl, botBannerUrl) {
@@ -358,94 +362,145 @@ function getServerBotBannerUrl(botMember, client) {
     client.user.bannerURL({ extension: 'png', size: 1024 }) || null;
 }
 
-async function promptForReset(interaction, client, menuProfile) {
-  const selectCustomId = `fare_customize_reset:${interaction.id}`;
-  const resetSelect = new StringSelectMenuBuilder()
-    .setCustomId(selectCustomId)
+function buildResetSelect(customId) {
+  return new StringSelectMenuBuilder()
+    .setCustomId(customId)
     .setPlaceholder('Choose what to reset')
     .addOptions(
-      new StringSelectMenuOptionBuilder().setLabel('Nickname').setValue('nick'),
+      new StringSelectMenuOptionBuilder().setLabel('Bio').setValue('bio'),
       new StringSelectMenuOptionBuilder().setLabel('Avatar').setValue('avatar'),
       new StringSelectMenuOptionBuilder().setLabel('Banner').setValue('banner'),
-      new StringSelectMenuOptionBuilder().setLabel('Bio').setValue('bio'),
-      new StringSelectMenuOptionBuilder().setLabel('Nameplate').setValue('nameplate'),
-      new StringSelectMenuOptionBuilder().setLabel('All').setValue('all')
+      new StringSelectMenuOptionBuilder().setLabel('Nickname').setValue('nick'),
+      new StringSelectMenuOptionBuilder().setLabel('All').setValue('all'),
+      new StringSelectMenuOptionBuilder().setLabel('Nameplate').setValue('nameplate')
     );
-  const prompt = new ContainerBuilder()
+}
+
+function resetPromptContainer(selectCustomId) {
+  return new ContainerBuilder()
     .setAccentColor(0xD3D3D3)
     .addTextDisplayComponents(text('## What do you want to reset?'))
-    .addActionRowComponents(new ActionRowBuilder().addComponents(resetSelect));
+    .addActionRowComponents(new ActionRowBuilder().addComponents(buildResetSelect(selectCustomId)));
+}
+
+async function promptForReset(interaction, client, menuProfile) {
+  const selectCustomId = `fare_customize_reset:${interaction.id}`;
 
   await interaction.reply({
-    components: [prompt],
+    components: [resetPromptContainer(selectCustomId)],
     flags: V2 | MessageFlags.Ephemeral,
     allowedMentions: NO_PINGS
   });
 
   const promptMessage = await interaction.fetchReply();
-  let selection;
-  try {
-    selection = await promptMessage.awaitMessageComponent({
-      time: MENU_TIMEOUT_MS,
-      filter: component =>
-        component.customId === selectCustomId &&
-        component.user.id === interaction.user.id
-    });
-  } catch {
-    await promptMessage.edit({ components: [] }).catch(() => {});
-    return;
-  }
+  const collector = promptMessage.createMessageComponentCollector({
+    time: MENU_TIMEOUT_MS,
+    filter: component =>
+      component.customId === selectCustomId &&
+      component.user.id === interaction.user.id
+  });
 
-  const target = selection.values[0];
   const labels = {
-    nick: 'nickname',
+    bio: 'bio',
     avatar: 'avatar',
     banner: 'banner',
-    bio: 'bio',
-    nameplate: 'nameplate',
-    all: 'all profile settings'
+    nick: 'nickname',
+    nameplate: 'nameplate'
   };
+
   const emptyNameplate = {
     display_name_font_id: 0,
     display_name_effect_id: 0,
     display_name_colors: []
   };
-  const resetBodies = {
-    nick: { nick: null },
-    avatar: { avatar: null },
-    banner: { banner: null },
-    bio: { bio: null },
-    nameplate: emptyNameplate,
-    all: { nick: null, avatar: null, banner: null, bio: null, ...emptyNameplate }
-  };
-  if (!Object.hasOwn(labels, target)) {
-    return selection.update(componentMessage('That reset option is no longer available.', 0xED4245, true));
-  }
 
-  try {
-    await selection.deferUpdate();
-    await updateServerProfile(client, interaction.guild.id, resetBodies[target]);
-    await refreshCustomizeMenu(
-      interaction.message,
-      interaction.guild,
-      interaction.user,
-      client,
-      menuProfile,
-      target
-    );
-    return selection.followUp(componentMessage(
-      successText(`<@${interaction.user.id}>: Reset my server ${labels[target]}.`),
-      0x57F287,
-      true
-    ));
-  } catch (error) {
-    console.error('SERVER PROFILE RESET ERROR:', error);
-    return selection.followUp(componentMessage(
-      errorText('Discord could not reset that server-profile setting.'),
-      0xED4245,
-      true
-    ));
-  }
+  collector.on('collect', async selection => {
+    const target = selection.values[0];
+    if (!Object.hasOwn(labels, target) && target !== 'all') {
+      return selection.reply(componentMessage('That reset option is no longer available.', 0xED4245, true));
+    }
+
+    let currentProfile = menuProfile || {};
+    try {
+      currentProfile = await readServerProfile(client, interaction.guild.id);
+    } catch (error) {
+      console.error('SERVER PROFILE READ BEFORE RESET ERROR:', error?.message || error);
+    }
+
+    const customNameplate = hasCustomNameplate(currentProfile);
+    const body = {};
+    const resetItems = [];
+
+    const shouldInclude = key => target === key || target === 'all';
+
+    if (shouldInclude('bio') && currentProfile?.bio) {
+      body.bio = null;
+      resetItems.push('bio');
+    }
+    if (shouldInclude('avatar') && currentProfile?.avatar) {
+      body.avatar = null;
+      resetItems.push('avatar');
+    }
+    if (shouldInclude('banner') && currentProfile?.banner) {
+      body.banner = null;
+      resetItems.push('banner');
+    }
+    if (shouldInclude('nick') && currentProfile?.nick) {
+      body.nick = null;
+      resetItems.push('nickname');
+    }
+    if (shouldInclude('nameplate') && customNameplate) {
+      Object.assign(body, emptyNameplate);
+      resetItems.push('nameplate');
+    }
+
+    if (!resetItems.length) {
+      const nothingMsg = target === 'all'
+        ? `<@${interaction.user.id}>: All of my server profile settings are already default.`
+        : `<@${interaction.user.id}>: My server ${labels[target]} is already default.`;
+      return selection.reply(componentMessage(errorText(nothingMsg), 0xED4245, true));
+    }
+
+    try {
+      await selection.deferUpdate();
+      await updateServerProfile(client, interaction.guild.id, body);
+      await refreshCustomizeMenu(
+        interaction.message,
+        interaction.guild,
+        interaction.user,
+        client,
+        currentProfile,
+        target
+      );
+
+      await promptMessage.edit({
+        components: [resetPromptContainer(selectCustomId)],
+        flags: V2 | MessageFlags.Ephemeral,
+        allowedMentions: NO_PINGS
+      }).catch(() => {});
+
+      const summary = target === 'all'
+        ? `Reseted ${resetItems.join(' ')}`
+        : `Reseted ${resetItems[0]}`;
+
+      return selection.followUp(componentMessage(
+        successText(`<@${interaction.user.id}>: ${summary}`),
+        0x57F287,
+        true
+      ));
+    } catch (error) {
+      console.error('SERVER PROFILE RESET ERROR:', error?.rawError || error);
+      return selection.followUp(componentMessage(
+        errorText(`Discord could not reset ${target === 'all' ? 'those settings' : labels[target]} on this server profile.`),
+        0xED4245,
+        true
+      ));
+    }
+  });
+
+  collector.on('end', () => {
+    promptMessage.edit({ components: [] }).catch(() => {});
+  });
 }
 
 async function refreshCustomizeMenu(menuMessage, guild, user, client, previousProfile, changedAction) {
@@ -596,7 +651,7 @@ async function promptForNameplate(interaction, client, menuProfile) {
       true
     ));
   } catch (error) {
-    console.error('SERVER PROFILE NAMEPLATE ERROR:', error);
+    console.error('SERVER PROFILE NAMEPLATE ERROR:', error?.rawError || error);
     return submitted.reply(componentMessage(
       errorText(`<@${submitted.user.id}>: ${error.message || 'Discord could not update the server nameplate.'}`),
       0xED4245,
@@ -694,7 +749,7 @@ async function promptForText(interaction, action, client, menuProfile) {
       true
     ));
   } catch (error) {
-    console.error(`SERVER PROFILE ${action.toUpperCase()} ERROR:`, error);
+    console.error(`SERVER PROFILE ${action.toUpperCase()} ERROR:`, error?.rawError || error);
     return submitted.reply(componentMessage(
       errorText(`<@${submitted.user.id}>: ${error.message || 'Discord could not update the server profile.'}`),
       0xED4245,
@@ -753,7 +808,7 @@ async function promptForImage(interaction, action, client, menuProfile = {}) {
       true
     ));
   } catch (error) {
-    console.error(`SERVER PROFILE ${action.toUpperCase()} ERROR:`, error);
+    console.error(`SERVER PROFILE ${action.toUpperCase()} ERROR:`, error?.rawError || error);
     return submitted.reply(componentMessage(
       errorText(`<@${submitted.user.id}>: ${error.message || 'Discord could not update the server profile.'}`),
       0xED4245,
