@@ -15,8 +15,15 @@ function initializePlayerEvents(client, guildId, queue) {
             console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
         });
     });
-    player.on("exception", (error) => {
-        console.error("MUSIC STREAM ERROR:", error?.message || String(error));
+    player.on("exception", (event) => {
+        const exception = event?.exception;
+        console.error("MUSIC STREAM ERROR:", JSON.stringify({
+            guildId: event?.guildId || guildId,
+            track: queue.current?.info?.title,
+            message: exception?.message || event?.message || "Unknown track exception",
+            cause: exception?.cause,
+            severity: exception?.severity
+        }));
         void playNext(client, guildId, {
             forceAdvance: true,
             trackEncoded: queue.current?.encoded
