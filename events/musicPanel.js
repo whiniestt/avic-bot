@@ -57,6 +57,36 @@ async function sendNowPlaying(client, guildId, track) {
     queue.nowPlayingMessage = msg;
 }
 
+function isYouTubeTrack(track) {
+    const sourceName = String(track?.info?.sourceName || "").toLowerCase();
+    const uri = String(track?.info?.uri || "").toLowerCase();
+    return sourceName === "youtube" || uri.includes("youtube.com") || uri.includes("youtu.be");
+}
+
+async function findSoundCloudFallback(queue, failedTrack) {
+    const node = queue.player?.node;
+    const info = failedTrack?.info;
+    const query = [info?.title, info?.author].filter(Boolean).join(" ").trim();
+
+    if (!node?.rest?.resolve || !query) return null;
+
+    try {
+        const result = await node.rest.resolve(`scsearch:${query}`);
+        const fallback = extractTracks(result).find((track) =>
+            track?.encoded && track?.info && track.encoded !== failedTrack?.encoded
+        );
+
+        if (fallback) fallback.requestedBy = failedTrack.requestedBy || "SoundCloud fallback";
+        return fallback || null;
+    } catch (error) {
+        console.warn("MUSIC SOUNDCLOUD FALLBACK ERROR:", JSON.stringify({
+            track: info?.title,
+            message: error?.message || String(error)
+        }));
+        return null;
+    }
+}
+
 async function findAutoplayTrack(queue, previousTrack) {
     const node = queue.player?.node;
     const query = [previousTrack.info?.author, previousTrack.info?.title]
@@ -89,7 +119,11 @@ async function findAutoplayTrack(queue, previousTrack) {
     return nextTrack || null;
 }
 
-async function playNext(client, guildId, { forceAdvance = false, trackEncoded = null } = {}) {
+async function playNext(client, guildId, {
+    forceAdvance = false,
+    trackEncoded = null,
+    trySoundCloudFallback = false
+} = {}) {
     const queue = client.queues.get(guildId);
     if (!queue) return false;
     if (queue.advancing) {
@@ -100,6 +134,9 @@ async function playNext(client, guildId, { forceAdvance = false, trackEncoded = 
         ) return false;
         queue.advancePending = true;
         queue.advancePendingForce = Boolean(queue.advancePendingForce || forceAdvance);
+        queue.advancePendingSoundCloudFallback = Boolean(
+            queue.advancePendingSoundCloudFallback || trySoundCloudFallback
+        );
         return false;
     }
 
@@ -114,6 +151,19 @@ async function playNext(client, guildId, { forceAdvance = false, trackEncoded = 
         }
 
         const previousTrack = queue.current;
+        if (trySoundCloudFallback && isYouTubeTrack(previousTrack)) {
+            const fallback = await findSoundCloudFallback(queue, previousTrack);
+            if (fallback) {
+                queue.tracks.unshift(fallback);
+                console.info("MUSIC SOUNDCLOUD FALLBACK:", JSON.stringify({
+                    failedTrack: previousTrack.info?.title,
+                    fallbackTrack: fallback.info?.title
+                }));
+            } else {
+                console.warn("MUSIC SOUNDCLOUD FALLBACK: no matching track found.");
+            }
+        }
+
         if (previousTrack) {
             queue.history.push(previousTrack);
             if (queue.history.length > 20) queue.history.shift();
@@ -170,11 +220,16 @@ async function playNext(client, guildId, { forceAdvance = false, trackEncoded = 
         queue.advancingFrom = null;
         if (queue.advancePending) {
             const pendingForceAdvance = Boolean(queue.advancePendingForce);
+            const pendingSoundCloudFallback = Boolean(queue.advancePendingSoundCloudFallback);
             queue.advancePending = false;
             queue.advancePendingForce = false;
+            queue.advancePendingSoundCloudFallback = false;
             queueMicrotask(() => {
                 if (client.queues.get(guildId) !== queue) return;
-                void playNext(client, guildId, { forceAdvance: pendingForceAdvance }).catch((error) => {
+                void playNext(client, guildId, {
+                    forceAdvance: pendingForceAdvance,
+                    trySoundCloudFallback: pendingSoundCloudFallback
+                }).catch((error) => {
                     console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
                 });
             });

@@ -10,6 +10,7 @@ function initializePlayerEvents(client, guildId, queue) {
         if (reason === "replaced" || reason === "cleanup") return;
         void playNext(client, guildId, {
             forceAdvance: reason === "stopped" || reason === "loadfailed",
+            trySoundCloudFallback: reason === "loadfailed",
             trackEncoded: event?.track?.encoded || queue.current?.encoded
         }).catch((error) => {
             console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
@@ -26,6 +27,7 @@ function initializePlayerEvents(client, guildId, queue) {
         }));
         void playNext(client, guildId, {
             forceAdvance: true,
+            trySoundCloudFallback: true,
             trackEncoded: queue.current?.encoded
         }).catch((advanceError) => {
             console.error("MUSIC QUEUE ADVANCE ERROR:", advanceError?.message || String(advanceError));
@@ -34,6 +36,7 @@ function initializePlayerEvents(client, guildId, queue) {
     player.on("stuck", () => {
         void playNext(client, guildId, {
             forceAdvance: true,
+            trySoundCloudFallback: true,
             trackEncoded: queue.current?.encoded
         }).catch((error) => {
             console.error("MUSIC QUEUE ADVANCE ERROR:", error?.message || String(error));
@@ -107,6 +110,7 @@ async function getOrCreateMusicQueue(message, client) {
             advancingFrom: null,
             advancePending: false,
             advancePendingForce: false,
+            advancePendingSoundCloudFallback: false,
             nowPlayingMessage: null
         };
 
