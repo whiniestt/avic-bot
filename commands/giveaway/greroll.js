@@ -1,10 +1,6 @@
 const { EmbedBuilder, PermissionFlagsBits } = require("discord.js");
 const db = require(process.cwd() + "/database");
-const {
-    GIVEAWAY_COLOR,
-    getGiveawayEntrantIds,
-    drawGiveawayWinners
-} = require("../../utils/giveaway");
+const { GIVEAWAY_COLOR, rerollGiveaway } = require("../../utils/giveaway");
 
 module.exports = {
     name: "greroll",
@@ -30,7 +26,7 @@ module.exports = {
         }
 
         const giveaway = await db.get(`giveaway_${messageId}`);
-        if (!giveaway || !giveaway.ended || giveaway.cancelled || giveaway.guildId !== message.guild.id) {
+        if (!giveaway || giveaway.guildId !== message.guild.id || !giveaway.ended || giveaway.cancelled) {
             return message.reply({
                 embeds: [new EmbedBuilder()
                     .setColor(GIVEAWAY_COLOR)
@@ -38,22 +34,15 @@ module.exports = {
             });
         }
 
-        const entrants = await getGiveawayEntrantIds(message.client, giveaway);
-        const winner = drawGiveawayWinners(giveaway, entrants, 1)[0];
-        if (!winner) {
+        const result = await rerollGiveaway(message.client, giveaway);
+        if (!result.ok) {
+            const text = result.reason === "all-claimed"
+                ? "All current winners have already claimed their prizes."
+                : result.reason === "no-alternative"
+                    ? "There are no different entrants available to reroll."
+                    : "That giveaway cannot be rerolled.";
             return message.reply({
-                embeds: [new EmbedBuilder()
-                    .setColor(GIVEAWAY_COLOR)
-                    .setDescription("No valid entries to reroll from.")]
-            });
-        }
-
-        await db.set(`giveaway_${messageId}.winners`, [winner]);
-        const channel = await message.guild.channels.fetch(giveaway.channelId).catch(() => null);
-        if (channel) {
-            await channel.send({
-                content: `New winner for **${giveaway.prize}**: <@${winner}>! Hosted by <@${giveaway.hostId}>.`,
-                allowedMentions: { users: [winner], parse: [] }
+                embeds: [new EmbedBuilder().setColor(GIVEAWAY_COLOR).setDescription(text)]
             });
         }
 

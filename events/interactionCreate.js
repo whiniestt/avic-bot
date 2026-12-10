@@ -16,6 +16,9 @@ const {
     privatePayload,
     entrantsPayload,
     managePayload,
+    cancelConfirmationPayload,
+    claimGiveaway,
+    rerollGiveaway,
     uniqueEntrantIds,
     getEntryBonuses,
     finishGiveaway,
@@ -89,18 +92,30 @@ if (interaction.customId === "dm_off") {
                 return interaction.editReply(privatePayload(confirmation));
             }
 
+            const claimAction = interaction.customId.match(/^giveaway_claim:(\d+)$/);
+            if (claimAction) {
+                await interaction.deferReply({ flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
+                const result = await claimGiveaway(client, claimAction[1], interaction.user.id);
+                if (result.ok) return interaction.editReply(privatePayload("your prize is marked as claimed — gg!"));
+                if (result.reason === "already-claimed") {
+                    return interaction.editReply(privatePayload("you've already claimed this prize."));
+                }
+                if (result.reason === "not-winner") {
+                    return interaction.editReply(privatePayload("only selected winners can claim this prize."));
+                }
+                return interaction.editReply(privatePayload("this giveaway is no longer claimable."));
+            }
+
             if (interaction.customId === "giveaway_entrants") {
                 const giveaway = await db.get(`giveaway_${interaction.message.id}`);
-                if (!giveaway) {
-                    return interaction.reply(privatePayload("This giveaway could not be found."));
-                }
+                if (!giveaway) return interaction.reply(privatePayload("This giveaway could not be found."));
                 return interaction.reply(entrantsPayload(giveaway));
             }
 
             if (interaction.customId === "giveaway_manage") {
                 const giveaway = await db.get(`giveaway_${interaction.message.id}`);
-                if (!giveaway || giveaway.ended || giveaway.cancelled) {
-                    return interaction.reply(privatePayload("This giveaway is no longer active."));
+                if (!giveaway || giveaway.cancelled) {
+                    return interaction.reply(privatePayload("This giveaway is no longer available."));
                 }
                 if (!canManageGiveaway(interaction, giveaway)) {
                     return interaction.reply(privatePayload("only the host or someone with Manage Server can manage this"));
@@ -108,18 +123,52 @@ if (interaction.customId === "dm_off") {
                 return interaction.reply(managePayload(giveaway, interaction.message.id));
             }
 
-            const manageAction = interaction.customId.match(/^giveaway_manage_(end|pause|cancel):(\d+)$/);
+            const manageAction = interaction.customId.match(/^giveaway_manage_(end|pause|cancel|cancel_yes|cancel_keep|reroll):(\d+)$/);
             if (manageAction) {
                 await interaction.deferUpdate();
                 const [, action, messageId] = manageAction;
                 const key = `giveaway_${messageId}`;
                 const giveaway = await db.get(key);
 
-                if (!giveaway || giveaway.ended || giveaway.cancelled) {
-                    return interaction.editReply(privatePayload("This giveaway is no longer active."));
+                if (!giveaway || giveaway.cancelled) {
+                    return interaction.editReply(privatePayload("This giveaway is no longer available."));
                 }
                 if (!canManageGiveaway(interaction, giveaway)) {
                     return interaction.editReply(privatePayload("only the host or someone with Manage Server can manage this"));
+                }
+
+                if (action === "reroll") {
+                    if (!giveaway.ended) {
+                        return interaction.editReply(privatePayload("This giveaway hasn't ended yet."));
+                    }
+                    const result = await rerollGiveaway(client, giveaway);
+                    if (!result.ok) {
+                        const reason = result.reason === "all-claimed"
+                            ? "all current winners have already claimed their prizes."
+                            : result.reason === "no-alternative"
+                                ? "there are no different entrants available to reroll."
+                                : "this giveaway can't be rerolled.";
+                        return interaction.editReply(privatePayload(`## ${giveaway.prize}\n${reason}`));
+                    }
+                    return interaction.editReply(managePayload(result.giveaway, messageId));
+                }
+
+                if (giveaway.ended) {
+                    return interaction.editReply(privatePayload("This giveaway has already ended."));
+                }
+
+                if (action === "cancel") {
+                    return interaction.editReply(cancelConfirmationPayload(giveaway, messageId));
+                }
+                if (action === "cancel_keep") {
+                    return interaction.editReply(managePayload(giveaway, messageId));
+                }
+                if (action === "cancel_yes") {
+                    const result = await finishGiveaway(client, giveaway, { cancelled: true });
+                    if (!result.ok) {
+                        return interaction.editReply(privatePayload("This giveaway is already being updated or is no longer active."));
+                    }
+                    return interaction.editReply(privatePayload(`## ${giveaway.prize}\nGiveaway cancelled.`));
                 }
 
                 if (action === "pause") {
@@ -138,14 +187,11 @@ if (interaction.customId === "dm_off") {
                     return interaction.editReply(managePayload(giveaway, messageId));
                 }
 
-                const result = await finishGiveaway(client, giveaway, { cancelled: action === "cancel" });
+                const result = await finishGiveaway(client, giveaway);
                 if (!result.ok) {
                     return interaction.editReply(privatePayload("This giveaway is already being updated or is no longer active."));
                 }
-                const endMessage = action === "cancel"
-                    ? `## ${giveaway.prize}\nGiveaway cancelled.`
-                    : `## ${giveaway.prize}\nGiveaway ended · ${result.winners.length} winner${result.winners.length === 1 ? "" : "s"} selected.`;
-                return interaction.editReply(privatePayload(endMessage));
+                return interaction.editReply(managePayload(result.giveaway, messageId));
             }
 
             // ABOUT MODAL

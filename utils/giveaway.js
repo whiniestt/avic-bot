@@ -33,47 +33,104 @@ function uniqueEntrantIds(giveaway) {
         .filter(Boolean))];
 }
 
+function uniqueIds(ids) {
+    return [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(Boolean))];
+}
+
+function winnerLimit(giveaway) {
+    return Math.max(1, Number(giveaway?.winnerCount) || 1);
+}
+
+function formatRemaining(milliseconds) {
+    const totalMinutes = Math.max(1, Math.ceil(Math.max(0, Number(milliseconds) || 0) / 60000));
+    const days = Math.floor(totalMinutes / 1440);
+    const hours = Math.floor((totalMinutes % 1440) / 60);
+    const minutes = totalMinutes % 60;
+    const parts = [];
+    if (days) parts.push(`${days}d`);
+    if (hours) parts.push(`${hours}h`);
+    if (minutes || !parts.length) parts.push(`${minutes}m`);
+    return parts.join(" ");
+}
+
 function giveawayText(giveaway) {
-    const winnerCount = Number(giveaway.winnerCount) || 1;
+    const entrants = uniqueEntrantIds(giveaway);
+    const winnerCount = winnerLimit(giveaway);
     const winnerLabel = `${winnerCount} winner${winnerCount === 1 ? "" : "s"}`;
-    const entered = uniqueEntrantIds(giveaway).length;
-    let timing;
 
     if (giveaway.cancelled) {
-        timing = "cancelled";
-    } else if (giveaway.ended) {
-        const endedAt = Math.floor((giveaway.endedAt || giveaway.endTime || Date.now()) / 1000);
-        timing = `ended <t:${endedAt}:R> · <t:${endedAt}:f>`;
-    } else if (giveaway.paused) {
-        timing = "paused";
-    } else {
-        const end = Math.floor(giveaway.endTime / 1000);
-        timing = `ends <t:${end}:R> · <t:${end}:f>`;
+        return [
+            "-# ⋆ giveaway · cancelled",
+            `## ${giveaway.prize || "Giveaway"}`,
+            "the host called this one off",
+            `-# ${entrants.length} had entered · hosted by <@${giveaway.hostId}>`
+        ].join("\n");
     }
 
-    const bonusLine = giveaway.cancelled || giveaway.ended
-        ? ""
-        : `\n-# bonus entries: +1 with Fare Premium · +1 for being in [support server](https://discord.gg/${SUPPORT_INVITE})`;
+    if (giveaway.ended) {
+        const endedAt = Math.floor((giveaway.endedAt || giveaway.endTime || Date.now()) / 1000);
+        const winners = uniqueIds(giveaway.winners);
+        const resultLine = winners.length
+            ? `winner${winners.length === 1 ? "" : "s"}: ${winners.map((id) => `<@${id}>`).join(", ")}`
+            : "nobody entered, so there's no winner this time";
+        return [
+            "-# ⋆ giveaway · ended",
+            `## ${giveaway.prize || "Giveaway"}`,
+            resultLine,
+            `-# ${entrants.length} entered · hosted by <@${giveaway.hostId}> · ended <t:${endedAt}:R>`
+        ].join("\n");
+    }
 
+    const bonusLine = `-# bonus entries: +1 with Fare Premium · +1 for being in the [support server](https://discord.gg/${SUPPORT_INVITE})`;
+    const winnerLine = `**${winnerLabel}** · **${entrants.length}** entered · hosted by <@${giveaway.hostId}>`;
+
+    if (giveaway.paused) {
+        const remaining = giveaway.remainingMs ?? (Number(giveaway.endTime) - Date.now());
+        return [
+            "-# ⋆ giveaway · paused",
+            `## ${giveaway.prize || "Giveaway"}`,
+            `paused by the host · ${formatRemaining(remaining)} left when it's back`,
+            winnerLine,
+            bonusLine
+        ].join("\n");
+    }
+
+    const end = Math.floor(Number(giveaway.endTime) / 1000);
     return [
         "-# ⋆ giveaway",
         `## ${giveaway.prize || "Giveaway"}`,
-        timing,
-        `**${winnerLabel}** · **${entered}** entered · hosted by <@${giveaway.hostId}>${bonusLine}`
+        `ends <t:${end}:R> · <t:${end}:f>`,
+        winnerLine,
+        bonusLine
     ].join("\n");
 }
 
 function publicGiveawayPayload(giveaway) {
-    const locked = Boolean(giveaway.ended || giveaway.cancelled);
-    const row = new ActionRowBuilder().addComponents(
-        button("giveaway_enter", "Enter", ButtonStyle.Primary, locked || giveaway.paused),
-        button("giveaway_entrants", `Entrants (${uniqueEntrantIds(giveaway).length})`, ButtonStyle.Secondary, false),
-        button("giveaway_manage", "Manage", ButtonStyle.Secondary, locked)
-    );
+    const components = [];
+    if (!giveaway.cancelled) {
+        const row = giveaway.ended
+            ? new ActionRowBuilder().addComponents(
+                button("giveaway_entrants", `Entrants (${uniqueEntrantIds(giveaway).length})`, ButtonStyle.Secondary),
+                button("giveaway_manage", "Manage", ButtonStyle.Secondary)
+            )
+            : giveaway.paused
+                ? new ActionRowBuilder().addComponents(
+                    button("giveaway_entrants", `Entrants (${uniqueEntrantIds(giveaway).length})`, ButtonStyle.Secondary),
+                    button("giveaway_manage", "Manage", ButtonStyle.Secondary),
+                    button("giveaway_paused", "Paused", ButtonStyle.Secondary, true)
+                )
+                : new ActionRowBuilder().addComponents(
+                    button("giveaway_enter", "Enter", ButtonStyle.Primary),
+                    button("giveaway_entrants", `Entrants (${uniqueEntrantIds(giveaway).length})`, ButtonStyle.Secondary),
+                    button("giveaway_manage", "Manage", ButtonStyle.Secondary)
+                );
+        components.push(row);
+    }
+
     const container = new ContainerBuilder()
         .setAccentColor(GIVEAWAY_COLOR)
-        .addTextDisplayComponents(textDisplay(giveawayText(giveaway)))
-        .addActionRowComponents(row);
+        .addTextDisplayComponents(textDisplay(giveawayText(giveaway)));
+    if (components.length) container.addActionRowComponents(...components);
 
     return {
         content: null,
@@ -105,18 +162,70 @@ function entrantsPayload(giveaway) {
     return privatePayload(`-# ⋆ entrants\n## ${giveaway.prize || "Giveaway"}\n${body}`);
 }
 
+function managementText(giveaway) {
+    const entrantCount = uniqueEntrantIds(giveaway).length;
+    if (giveaway.cancelled) {
+        return `-# ⋆ manage\n## ${giveaway.prize || "Giveaway"}\ncancelled · ${entrantCount} had entered`;
+    }
+    if (giveaway.ended) {
+        const endedAt = Math.floor((giveaway.endedAt || giveaway.endTime || Date.now()) / 1000);
+        const claimedCount = uniqueIds(giveaway.claimedWinners).length;
+        return `-# ⋆ manage\n## ${giveaway.prize || "Giveaway"}\nended <t:${endedAt}:R> · ${entrantCount} entered\n-# ${claimedCount}/${winnerLimit(giveaway)} claimed`;
+    }
+    if (giveaway.paused) {
+        return `-# ⋆ manage\n## ${giveaway.prize || "Giveaway"}\npaused · ${entrantCount} entered`;
+    }
+    return `-# ⋆ manage\n## ${giveaway.prize || "Giveaway"}\nends <t:${Math.floor(giveaway.endTime / 1000)}:R> · ${entrantCount} entered`;
+}
+
 function managePayload(giveaway, messageId) {
-    const isLocked = Boolean(giveaway.ended || giveaway.cancelled);
-    const timing = giveaway.paused
-        ? "paused"
-        : `ends <t:${Math.floor(giveaway.endTime / 1000)}:R>`;
-    const content = `## ${giveaway.prize || "Giveaway"}\n${timing} · ${uniqueEntrantIds(giveaway).length} entered`;
-    const rows = isLocked ? [] : [new ActionRowBuilder().addComponents(
-        button(`giveaway_manage_end:${messageId}`, "End now", ButtonStyle.Primary),
-        button(`giveaway_manage_pause:${messageId}`, giveaway.paused ? "Resume" : "Pause", ButtonStyle.Secondary),
-        button(`giveaway_manage_cancel:${messageId}`, "Cancel", ButtonStyle.Secondary)
-    )];
-    return privatePayload(content, rows);
+    let row = null;
+    if (giveaway.ended && !giveaway.cancelled) {
+        const claimed = new Set(uniqueIds(giveaway.claimedWinners));
+        const rerollExcluded = new Set(uniqueIds(giveaway.rerollExcluded));
+        const hasRerollCandidate = uniqueEntrantIds(giveaway).some((id) =>
+            !giveaway.winners?.includes(id) && !rerollExcluded.has(id)
+        ) && uniqueIds(giveaway.winners).some((id) => !claimed.has(id));
+        row = new ActionRowBuilder().addComponents(
+            button(`giveaway_manage_reroll:${messageId}`, "Reroll", ButtonStyle.Secondary, !hasRerollCandidate)
+        );
+    } else if (!giveaway.cancelled) {
+        row = giveaway.paused
+            ? new ActionRowBuilder().addComponents(
+                button(`giveaway_manage_pause:${messageId}`, "Resume", ButtonStyle.Primary),
+                button(`giveaway_manage_end:${messageId}`, "End now", ButtonStyle.Secondary),
+                button(`giveaway_manage_cancel:${messageId}`, "Cancel", ButtonStyle.Secondary)
+            )
+            : new ActionRowBuilder().addComponents(
+                button(`giveaway_manage_end:${messageId}`, "End now", ButtonStyle.Primary),
+                button(`giveaway_manage_pause:${messageId}`, "Pause", ButtonStyle.Secondary),
+                button(`giveaway_manage_cancel:${messageId}`, "Cancel", ButtonStyle.Secondary)
+            );
+    }
+    return privatePayload(managementText(giveaway), row ? [row] : []);
+}
+
+function cancelConfirmationPayload(giveaway, messageId) {
+    const cancelButtons = new ActionRowBuilder().addComponents(
+        button(`giveaway_manage_cancel_yes:${messageId}`, "Yes, cancel it", ButtonStyle.Danger),
+        button(`giveaway_manage_cancel_keep:${messageId}`, "Keep it running", ButtonStyle.Secondary)
+    );
+    return privatePayload(`${managementText(giveaway)}\ncancel it? nobody will win`, [cancelButtons]);
+}
+
+function claimNoticePayload(giveaway) {
+    const winners = uniqueIds(giveaway.winners);
+    const claimed = new Set(uniqueIds(giveaway.claimedWinners));
+    const claimedCount = winners.filter((id) => claimed.has(id)).length;
+    const complete = winners.length > 0 && claimedCount === winners.length;
+    const row = new ActionRowBuilder().addComponents(
+        button(`giveaway_claim:${giveaway.messageId}`, complete ? "All prizes claimed" : "Claim prize", ButtonStyle.Primary, complete)
+    );
+    return {
+        content: `Congratulations ${winners.map((id) => `<@${id}>`).join(", ")}! You won **${giveaway.prize}**.\nClaimed: ${claimedCount}/${winnerLimit(giveaway)}.`,
+        components: [row],
+        allowedMentions: { users: winners, parse: [] }
+    };
 }
 
 async function getSupportGuildId(client) {
@@ -139,58 +248,43 @@ async function getEntryBonuses(client, userId) {
     } catch (error) {
         console.warn("GIVEAWAY PREMIUM LOOKUP ERROR:", error?.message || String(error));
     }
-
     try {
         const guildId = await getSupportGuildId(client);
-        const guild = guildId ? client.guilds.cache.get(guildId) : null;
-        if (guild) {
-            support = Boolean(await guild.members.fetch(userId).catch(() => null));
-        }
+        const guild = guildId
+            ? client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null)
+            : null;
+        if (guild) support = Boolean(await guild.members.fetch(userId).catch(() => null));
     } catch (error) {
         console.warn("GIVEAWAY SUPPORT MEMBERSHIP LOOKUP ERROR:", error?.message || String(error));
     }
-
     return { premium, support };
 }
 
 function drawGiveawayWinners(giveaway, entrantIds, requestedCount = giveaway.winnerCount) {
-    const records = [...new Set((entrantIds || []).map(String).filter(Boolean))].map((id) => {
+    const records = uniqueIds(entrantIds).map((id) => {
         const bonuses = giveaway.entryBonuses?.[id] || {};
-        return {
-            id,
-            tickets: 1 + (bonuses.premium ? 1 : 0) + (bonuses.support ? 1 : 0)
-        };
+        return { id, tickets: 1 + Number(Boolean(bonuses.premium)) + Number(Boolean(bonuses.support)) };
     });
     const winners = [];
     const count = Math.min(Math.max(0, Number(requestedCount) || 0), records.length);
-
     while (winners.length < count && records.length) {
         const totalTickets = records.reduce((sum, record) => sum + record.tickets, 0);
         let draw = Math.random() * totalTickets;
-        const index = records.findIndex((record) => {
-            draw -= record.tickets;
-            return draw < 0;
-        });
-        const [winner] = records.splice(index < 0 ? records.length - 1 : index, 1);
-        winners.push(winner.id);
+        const index = records.findIndex((record) => (draw -= record.tickets) < 0);
+        winners.push(records.splice(index < 0 ? records.length - 1 : index, 1)[0].id);
     }
-
     return winners;
 }
 
 async function getGiveawayEntrantIds(client, giveaway, message = null) {
     const stored = uniqueEntrantIds(giveaway);
     if (stored.length || Array.isArray(giveaway.entries)) return stored;
-
     let giveawayMessage = message;
     if (!giveawayMessage) {
         const channel = await client.channels.fetch(giveaway.channelId).catch(() => null);
-        giveawayMessage = channel
-            ? await channel.messages.fetch(giveaway.messageId).catch(() => null)
-            : null;
+        giveawayMessage = channel ? await channel.messages.fetch(giveaway.messageId).catch(() => null) : null;
     }
     if (!giveawayMessage) return [];
-
     const reaction = giveawayMessage.reactions.cache.find((item) => item.emoji.id === "1535203898485112862");
     const users = reaction ? await reaction.users.fetch().catch(() => new Map()) : new Map();
     return [...users.values()].filter((user) => !user.bot).map((user) => user.id);
@@ -198,17 +292,30 @@ async function getGiveawayEntrantIds(client, giveaway, message = null) {
 
 async function fetchGiveawayMessage(client, giveaway) {
     const channel = await client.channels.fetch(giveaway.channelId).catch(() => null);
-    const message = channel
-        ? await channel.messages.fetch(giveaway.messageId).catch(() => null)
-        : null;
+    const message = channel ? await channel.messages.fetch(giveaway.messageId).catch(() => null) : null;
     return { channel, message };
+}
+
+async function updateClaimNotice(client, giveaway) {
+    const channel = await client.channels.fetch(giveaway.channelId).catch(() => null);
+    if (!channel) return false;
+    let claimMessage = giveaway.claimMessageId
+        ? await channel.messages.fetch(giveaway.claimMessageId).catch(() => null)
+        : null;
+    if (claimMessage) {
+        await claimMessage.edit(claimNoticePayload(giveaway));
+    } else {
+        claimMessage = await channel.send(claimNoticePayload(giveaway));
+        giveaway.claimMessageId = claimMessage.id;
+        await db.set(`giveaway_${giveaway.messageId}`, giveaway);
+    }
+    return true;
 }
 
 async function finishGiveaway(client, giveaway, { cancelled = false, message = null } = {}) {
     const messageId = String(giveaway?.messageId || "");
     const key = `giveaway_${messageId}`;
     if (!messageId || finalizingGiveaways.has(messageId)) return { ok: false, reason: "busy" };
-
     finalizingGiveaways.add(messageId);
     try {
         const current = await db.get(key);
@@ -223,10 +330,10 @@ async function finishGiveaway(client, giveaway, { cancelled = false, message = n
         current.cancelled = Boolean(cancelled);
         current.paused = false;
         current.endedAt = Date.now();
+        current.claimedWinners = [];
+        current.rerollExcluded = [];
         delete current.remainingMs;
-
-        if (!cancelled) current.winners = drawGiveawayWinners(current, entrants);
-        else current.winners = [];
+        current.winners = cancelled ? [] : drawGiveawayWinners(current, entrants);
 
         await db.set(key, current);
         if (giveawayMessage) {
@@ -235,29 +342,72 @@ async function finishGiveaway(client, giveaway, { cancelled = false, message = n
             });
         }
 
-        if (channel) {
-            if (cancelled) {
-                await channel.send({
-                    content: `The giveaway for **${current.prize}** was cancelled.`,
-                    allowedMentions: { parse: [] }
-                }).catch((error) => console.warn("GIVEAWAY CANCEL NOTICE ERROR:", error?.message || String(error)));
-            } else if (!current.winners.length) {
-                await channel.send({
-                    content: `The giveaway for **${current.prize}** ended with no valid entries.`,
-                    allowedMentions: { parse: [] }
-                }).catch((error) => console.warn("GIVEAWAY END NOTICE ERROR:", error?.message || String(error)));
-            } else {
-                await channel.send({
-                    content: `Congratulations ${current.winners.map((id) => `<@${id}>`).join(", ")}! You won **${current.prize}**. Hosted by <@${current.hostId}>.`,
-                    allowedMentions: { users: current.winners, parse: [] }
-                }).catch((error) => console.warn("GIVEAWAY WINNER NOTICE ERROR:", error?.message || String(error)));
+        if (!cancelled && current.winners.length && channel) {
+            try {
+                const claimMessage = await channel.send(claimNoticePayload(current));
+                current.claimMessageId = claimMessage.id;
+                await db.set(key, current);
+            } catch (error) {
+                console.warn("GIVEAWAY WINNER NOTICE ERROR:", error?.message || String(error));
             }
         }
-
         return { ok: true, cancelled, winners: current.winners, giveaway: current };
     } finally {
         finalizingGiveaways.delete(messageId);
     }
+}
+
+async function claimGiveaway(client, messageId, userId) {
+    const key = `giveaway_${messageId}`;
+    const giveaway = await db.get(key);
+    if (!giveaway || !giveaway.ended || giveaway.cancelled) return { ok: false, reason: "inactive" };
+    const winners = uniqueIds(giveaway.winners);
+    if (!winners.includes(userId)) return { ok: false, reason: "not-winner" };
+    giveaway.claimedWinners = uniqueIds(giveaway.claimedWinners);
+    if (giveaway.claimedWinners.includes(userId)) return { ok: false, reason: "already-claimed" };
+    giveaway.claimedWinners.push(userId);
+    await db.set(key, giveaway);
+    await updateClaimNotice(client, giveaway).catch((error) => {
+        console.warn("GIVEAWAY CLAIM MESSAGE UPDATE ERROR:", error?.message || String(error));
+    });
+    return { ok: true, giveaway };
+}
+
+async function rerollGiveaway(client, giveaway) {
+    const messageId = String(giveaway?.messageId || "");
+    const key = `giveaway_${messageId}`;
+    const current = await db.get(key);
+    if (!current || !current.ended || current.cancelled) return { ok: false, reason: "inactive" };
+
+    const entrants = await getGiveawayEntrantIds(client, current);
+    const winners = uniqueIds(current.winners);
+    const claimed = new Set(uniqueIds(current.claimedWinners));
+    const slot = winners.findIndex((id) => !claimed.has(id));
+    if (slot < 0) return { ok: false, reason: "all-claimed" };
+
+    const winnerSet = new Set(winners);
+    const rerollExcluded = new Set(uniqueIds(current.rerollExcluded));
+    const candidates = entrants.filter((id) => !winnerSet.has(id) && !rerollExcluded.has(id));
+    if (!candidates.length) return { ok: false, reason: "no-alternative" };
+
+    const replacement = drawGiveawayWinners(current, candidates, 1)[0];
+    const replacedWinner = winners[slot];
+    winners[slot] = replacement;
+    current.winners = winners;
+    current.claimedWinners = [...claimed];
+    current.rerollExcluded = [...rerollExcluded, replacedWinner];
+    await db.set(key, current);
+    await updateClaimNotice(client, current).catch((error) => {
+        console.warn("GIVEAWAY REROLL MESSAGE UPDATE ERROR:", error?.message || String(error));
+    });
+    const { channel } = await fetchGiveawayMessage(client, current);
+    if (channel) {
+        await channel.send({
+            content: `The unclaimed prize was rerolled. Congratulations <@${replacement}>!`,
+            allowedMentions: { users: [replacement], parse: [] }
+        }).catch((error) => console.warn("GIVEAWAY REROLL NOTICE ERROR:", error?.message || String(error)));
+    }
+    return { ok: true, giveaway: current, winner: replacement };
 }
 
 async function updateGiveawayMessage(client, giveaway) {
@@ -273,10 +423,14 @@ module.exports = {
     privatePayload,
     entrantsPayload,
     managePayload,
+    cancelConfirmationPayload,
+    claimNoticePayload,
     uniqueEntrantIds,
     getEntryBonuses,
     drawGiveawayWinners,
     getGiveawayEntrantIds,
     finishGiveaway,
+    claimGiveaway,
+    rerollGiveaway,
     updateGiveawayMessage
 };
