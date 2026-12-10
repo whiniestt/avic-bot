@@ -6,6 +6,7 @@ const {
     MessageFlags,
     TextDisplayBuilder
 } = require("discord.js");
+const { randomInt } = require("node:crypto");
 const db = require("../database");
 const { hasPremium } = require("./entitlements");
 
@@ -110,6 +111,7 @@ function publicGiveawayPayload(giveaway) {
     if (!giveaway.cancelled) {
         const row = giveaway.ended
             ? new ActionRowBuilder().addComponents(
+                button("giveaway_ended", "Ended", ButtonStyle.Secondary, true),
                 button("giveaway_entrants", `Entrants (${uniqueEntrantIds(giveaway).length})`, ButtonStyle.Secondary),
                 button("giveaway_manage", "Manage", ButtonStyle.Secondary)
             )
@@ -133,15 +135,13 @@ function publicGiveawayPayload(giveaway) {
     if (components.length) container.addActionRowComponents(...components);
 
     return {
-        content: null,
-        embeds: [],
         components: [container],
         flags: V2,
         allowedMentions: { parse: [] }
     };
 }
 
-function privatePayload(content, rows = []) {
+function componentsV2Payload(content, { ephemeral = false, rows = [], allowedMentions = { parse: [] } } = {}) {
     const container = new ContainerBuilder()
         .setAccentColor(GIVEAWAY_COLOR)
         .addTextDisplayComponents(textDisplay(content));
@@ -149,9 +149,13 @@ function privatePayload(content, rows = []) {
 
     return {
         components: [container],
-        flags: V2 | MessageFlags.Ephemeral,
-        allowedMentions: { parse: [] }
+        flags: V2 | (ephemeral ? MessageFlags.Ephemeral : 0),
+        allowedMentions
     };
+}
+
+function privatePayload(content, rows = []) {
+    return componentsV2Payload(content, { ephemeral: true, rows });
 }
 
 function entrantsPayload(giveaway) {
@@ -181,11 +185,10 @@ function managementText(giveaway) {
 function managePayload(giveaway, messageId) {
     let row = null;
     if (giveaway.ended && !giveaway.cancelled) {
-        const claimed = new Set(uniqueIds(giveaway.claimedWinners));
         const rerollExcluded = new Set(uniqueIds(giveaway.rerollExcluded));
         const hasRerollCandidate = uniqueEntrantIds(giveaway).some((id) =>
             !giveaway.winners?.includes(id) && !rerollExcluded.has(id)
-        ) && uniqueIds(giveaway.winners).some((id) => !claimed.has(id));
+        ) || (!uniqueIds(giveaway.winners).length && uniqueEntrantIds(giveaway).length > 0);
         row = new ActionRowBuilder().addComponents(
             button(`giveaway_manage_reroll:${messageId}`, "Reroll", ButtonStyle.Secondary, !hasRerollCandidate)
         );
@@ -221,11 +224,10 @@ function claimNoticePayload(giveaway) {
     const row = new ActionRowBuilder().addComponents(
         button(`giveaway_claim:${giveaway.messageId}`, complete ? "All prizes claimed" : "Claim prize", ButtonStyle.Primary, complete)
     );
-    return {
-        content: `Congratulations ${winners.map((id) => `<@${id}>`).join(", ")}! You won **${giveaway.prize}**.\nClaimed: ${claimedCount}/${winnerLimit(giveaway)}.`,
-        components: [row],
-        allowedMentions: { users: winners, parse: [] }
-    };
+    return componentsV2Payload(
+        `Congratulations ${winners.map((id) => `<@${id}>`).join(", ")}! You won **${giveaway.prize}**.\nClaimed: ${claimedCount}/${winnerLimit(giveaway)}.`,
+        { rows: [row], allowedMentions: { users: winners, parse: [] } }
+    );
 }
 
 async function getSupportGuildId(client) {
@@ -269,8 +271,9 @@ function drawGiveawayWinners(giveaway, entrantIds, requestedCount = giveaway.win
     const count = Math.min(Math.max(0, Number(requestedCount) || 0), records.length);
     while (winners.length < count && records.length) {
         const totalTickets = records.reduce((sum, record) => sum + record.tickets, 0);
-        let draw = Math.random() * totalTickets;
-        const index = records.findIndex((record) => (draw -= record.tickets) < 0);
+        const draw = randomInt(totalTickets);
+        let remaining = draw;
+        const index = records.findIndex((record) => (remaining -= record.tickets) < 0);
         winners.push(records.splice(index < 0 ? records.length - 1 : index, 1)[0].id);
     }
     return winners;
@@ -382,8 +385,8 @@ async function rerollGiveaway(client, giveaway) {
     const entrants = await getGiveawayEntrantIds(client, current);
     const winners = uniqueIds(current.winners);
     const claimed = new Set(uniqueIds(current.claimedWinners));
-    const slot = winners.findIndex((id) => !claimed.has(id));
-    if (slot < 0) return { ok: false, reason: "all-claimed" };
+    let slot = winners.findIndex((id) => !claimed.has(id));
+    if (slot < 0 && winners.length) slot = winners.length - 1;
 
     const winnerSet = new Set(winners);
     const rerollExcluded = new Set(uniqueIds(current.rerollExcluded));
@@ -391,11 +394,16 @@ async function rerollGiveaway(client, giveaway) {
     if (!candidates.length) return { ok: false, reason: "no-alternative" };
 
     const replacement = drawGiveawayWinners(current, candidates, 1)[0];
-    const replacedWinner = winners[slot];
-    winners[slot] = replacement;
+    const replacedWinner = slot >= 0 ? winners[slot] : null;
+    if (slot >= 0) winners[slot] = replacement;
+    else winners.push(replacement);
     current.winners = winners;
-    current.claimedWinners = [...claimed];
-    current.rerollExcluded = [...rerollExcluded, replacedWinner];
+    if (replacedWinner) {
+        claimed.delete(replacedWinner);
+        rerollExcluded.add(replacedWinner);
+    }
+    current.claimedWinners = [...claimed].filter((id) => winners.includes(id));
+    current.rerollExcluded = [...rerollExcluded];
     await db.set(key, current);
     await updateClaimNotice(client, current).catch((error) => {
         console.warn("GIVEAWAY REROLL MESSAGE UPDATE ERROR:", error?.message || String(error));
@@ -403,8 +411,9 @@ async function rerollGiveaway(client, giveaway) {
     const { channel } = await fetchGiveawayMessage(client, current);
     if (channel) {
         await channel.send({
-            content: `The unclaimed prize was rerolled. Congratulations <@${replacement}>!`,
-            allowedMentions: { users: [replacement], parse: [] }
+            ...componentsV2Payload(`The unclaimed prize was rerolled. Congratulations <@${replacement}>!`, {
+                allowedMentions: { users: [replacement], parse: [] }
+            })
         }).catch((error) => console.warn("GIVEAWAY REROLL NOTICE ERROR:", error?.message || String(error)));
     }
     return { ok: true, giveaway: current, winner: replacement };
@@ -419,6 +428,7 @@ async function updateGiveawayMessage(client, giveaway) {
 
 module.exports = {
     GIVEAWAY_COLOR,
+    componentsV2Payload,
     publicGiveawayPayload,
     privatePayload,
     entrantsPayload,
