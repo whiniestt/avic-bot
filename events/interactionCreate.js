@@ -13,6 +13,7 @@ const {
 const profileDB = require("../database/profile");
 const {
     publicGiveawayPayload,
+    componentsV2Payload,
     privatePayload,
     entrantsPayload,
     managePayload,
@@ -22,7 +23,7 @@ const {
     uniqueEntrantIds,
     getEntryBonuses,
     finishGiveaway,
-    updateGiveawayMessage
+    setGiveawayPaused
 } = require("../utils/giveaway");
 
 function canManageGiveaway(interaction, giveaway) {
@@ -123,6 +124,29 @@ if (interaction.customId === "dm_off") {
                 return interaction.reply(managePayload(giveaway, interaction.message.id));
             }
 
+            const commandCancelAction = interaction.customId.match(/^giveaway_command_cancel_(yes|keep):(\d+)$/);
+            if (commandCancelAction) {
+                const [, choice, messageId] = commandCancelAction;
+                const giveaway = await db.get(`giveaway_${messageId}`);
+                if (!giveaway || giveaway.guildId !== interaction.guildId || giveaway.ended || giveaway.cancelled) {
+                    return interaction.reply(privatePayload("This giveaway is no longer active."));
+                }
+                if (!canManageGiveaway(interaction, giveaway)) {
+                    return interaction.reply(privatePayload("only the host or someone with Manage Server can manage this"));
+                }
+
+                await interaction.deferUpdate();
+                if (choice === "keep") {
+                    return interaction.editReply(componentsV2Payload(`-# ⋆ manage\n## ${giveaway.prize}\nkept running`));
+                }
+
+                const result = await finishGiveaway(client, giveaway, { cancelled: true });
+                if (!result.ok) {
+                    return interaction.editReply(componentsV2Payload("This giveaway is already being updated or is no longer active."));
+                }
+                return interaction.editReply(componentsV2Payload(`-# ⋆ giveaway · cancelled\n## ${giveaway.prize}\nGiveaway cancelled. No one will win.`));
+            }
+
             const manageAction = interaction.customId.match(/^giveaway_manage_(end|pause|cancel|cancel_yes|cancel_keep|reroll):(\d+)$/);
             if (manageAction) {
                 await interaction.deferUpdate();
@@ -172,19 +196,11 @@ if (interaction.customId === "dm_off") {
                 }
 
                 if (action === "pause") {
-                    if (giveaway.paused) {
-                        giveaway.endTime = Date.now() + Math.max(1000, Number(giveaway.remainingMs) || 0);
-                        giveaway.paused = false;
-                        delete giveaway.remainingMs;
-                    } else {
-                        giveaway.remainingMs = Math.max(0, Number(giveaway.endTime) - Date.now());
-                        giveaway.paused = true;
+                    const result = await setGiveawayPaused(client, giveaway, !giveaway.paused);
+                    if (!result.giveaway) {
+                        return interaction.editReply(privatePayload("This giveaway is already being updated or is no longer active."));
                     }
-                    await db.set(key, giveaway);
-                    await updateGiveawayMessage(client, giveaway).catch((error) => {
-                        console.warn("GIVEAWAY PAUSE MESSAGE UPDATE ERROR:", error?.message || String(error));
-                    });
-                    return interaction.editReply(managePayload(giveaway, messageId));
+                    return interaction.editReply(managePayload(result.giveaway, messageId));
                 }
 
                 const result = await finishGiveaway(client, giveaway);

@@ -1,24 +1,22 @@
-const { PermissionFlagsBits } = require("discord.js");
 const db = require(process.cwd() + "/database");
-const { componentsV2Payload, finishGiveaway } = require("../../utils/giveaway");
+const { componentsV2Payload, canManageGiveawayMessage, finishGiveaway } = require("../../utils/giveaway");
 
 module.exports = {
     name: "gend",
     aliases: ["giveawayend"],
 
     async execute(message, args) {
-        if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
-            return message.reply(componentsV2Payload("You need **Manage Server** permission to end giveaways."));
-        }
-
         const messageId = args[0];
         if (!messageId) {
             return message.reply(componentsV2Payload("-# ⋆ giveaway\n## End a giveaway\nUsage: `,gend <message id>`"));
         }
 
         const giveaway = await db.get(`giveaway_${messageId}`);
-        if (!giveaway || giveaway.ended || giveaway.cancelled || giveaway.guildId !== message.guild.id) {
+        if (!giveaway || giveaway.guildId !== message.guild?.id || giveaway.ended || giveaway.cancelled) {
             return message.reply(componentsV2Payload("No active giveaway found with that message ID in this server."));
+        }
+        if (!canManageGiveawayMessage(message, giveaway)) {
+            return message.reply(componentsV2Payload("Only the host or someone with **Manage Server** can manage this giveaway."));
         }
 
         const result = await finishGiveaway(message.client, giveaway);
@@ -27,7 +25,7 @@ module.exports = {
         }
 
         return message.reply(componentsV2Payload(result.winners.length
-            ? "Giveaway ended successfully."
+            ? "Giveaway ended successfully. Use `,greroll <message id>` to reroll if another entrant is available."
             : "Giveaway ended — no valid entries were found."));
     }
 };

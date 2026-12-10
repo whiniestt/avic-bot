@@ -96,7 +96,7 @@ const CATEGORIES = [
   },
   {
     key: 'giveaway', label: 'Giveaway', d: 'giveaway', e: '<:gwy3:1514705349859606548>', title: 'Giveaway',
-    sections: [['Giveaways', L('gcreate|gend|greroll|glist|gdelete')]]
+    sections: [['Giveaways', L('gcreate|gend|greroll|gpause|gresume|gcancel|glist')]]
   },
   {
     key: 'music', label: 'Music', d: 'music', e: '<:music:1514699942181081261>', title: 'Music',

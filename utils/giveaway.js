@@ -4,6 +4,7 @@ const {
     ButtonStyle,
     ContainerBuilder,
     MessageFlags,
+    PermissionFlagsBits,
     TextDisplayBuilder
 } = require("discord.js");
 const { randomInt } = require("node:crypto");
@@ -158,6 +159,11 @@ function privatePayload(content, rows = []) {
     return componentsV2Payload(content, { ephemeral: true, rows });
 }
 
+function canManageGiveawayMessage(message, giveaway) {
+    return message?.author?.id === giveaway?.hostId ||
+        Boolean(message?.member?.permissions?.has(PermissionFlagsBits.ManageGuild));
+}
+
 function entrantsPayload(giveaway) {
     const ids = uniqueEntrantIds(giveaway);
     const body = ids.length
@@ -208,12 +214,18 @@ function managePayload(giveaway, messageId) {
     return privatePayload(managementText(giveaway), row ? [row] : []);
 }
 
-function cancelConfirmationPayload(giveaway, messageId) {
+function cancelConfirmationPayload(giveaway, messageId, {
+    ephemeral = true,
+    customIdPrefix = "giveaway_manage_cancel"
+} = {}) {
     const cancelButtons = new ActionRowBuilder().addComponents(
-        button(`giveaway_manage_cancel_yes:${messageId}`, "Yes, cancel it", ButtonStyle.Danger),
-        button(`giveaway_manage_cancel_keep:${messageId}`, "Keep it running", ButtonStyle.Secondary)
+        button(`${customIdPrefix}_yes:${messageId}`, "Yes, cancel it", ButtonStyle.Danger),
+        button(`${customIdPrefix}_keep:${messageId}`, "Keep it running", ButtonStyle.Secondary)
     );
-    return privatePayload(`${managementText(giveaway)}\ncancel it? nobody will win`, [cancelButtons]);
+    const content = `${managementText(giveaway)}\ncancel it? nobody will win`;
+    return ephemeral
+        ? privatePayload(content, [cancelButtons])
+        : componentsV2Payload(content, { rows: [cancelButtons] });
 }
 
 function claimNoticePayload(giveaway) {
@@ -426,11 +438,38 @@ async function updateGiveawayMessage(client, giveaway) {
     return true;
 }
 
+async function setGiveawayPaused(client, giveaway, shouldPause) {
+    const key = `giveaway_${giveaway?.messageId || ""}`;
+    const current = await db.get(key);
+    if (!current || current.ended || current.cancelled) return { ok: false, reason: "inactive" };
+
+    const paused = Boolean(shouldPause);
+    if (Boolean(current.paused) === paused) {
+        return { ok: false, reason: paused ? "already-paused" : "not-paused", giveaway: current };
+    }
+
+    if (paused) {
+        current.remainingMs = Math.max(0, Number(current.endTime) - Date.now());
+        current.paused = true;
+    } else {
+        current.endTime = Date.now() + Math.max(1000, Number(current.remainingMs) || 0);
+        current.paused = false;
+        delete current.remainingMs;
+    }
+
+    await db.set(key, current);
+    await updateGiveawayMessage(client, current).catch((error) => {
+        console.warn("GIVEAWAY PAUSE MESSAGE UPDATE ERROR:", error?.message || String(error));
+    });
+    return { ok: true, giveaway: current };
+}
+
 module.exports = {
     GIVEAWAY_COLOR,
     componentsV2Payload,
     publicGiveawayPayload,
     privatePayload,
+    canManageGiveawayMessage,
     entrantsPayload,
     managePayload,
     cancelConfirmationPayload,
@@ -442,5 +481,6 @@ module.exports = {
     finishGiveaway,
     claimGiveaway,
     rerollGiveaway,
-    updateGiveawayMessage
+    updateGiveawayMessage,
+    setGiveawayPaused
 };
