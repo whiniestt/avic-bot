@@ -2,6 +2,7 @@ const { EmbedBuilder, PermissionFlagsBits } = require("discord.js");
 const { QuickDB } = require("quick.db");
 
 const db = require(process.cwd() + "/database");
+const { GIVEAWAY_COLOR } = require("../../utils/giveaway");
 
 module.exports = {
     name: "gdelete",
@@ -13,7 +14,7 @@ module.exports = {
             return message.reply({
                 embeds: [
                     new EmbedBuilder()
-                        .setColor("#FF7F7F")
+                        .setColor(GIVEAWAY_COLOR)
                         .setDescription("<a:spider_cross:1514728338701287640> You need **Manage Server** permission to delete giveaways.")
                 ]
             });
@@ -25,7 +26,7 @@ module.exports = {
             return message.reply({
                 embeds: [
                     new EmbedBuilder()
-                        .setColor("#D3D3D3")
+                        .setColor(GIVEAWAY_COLOR)
                         .setTitle("<:gift:1514705355412865136> Giveaway Usage")
                         .setDescription("`,gdelete <message id>`")
                 ]
@@ -38,7 +39,7 @@ module.exports = {
             return message.reply({
                 embeds: [
                     new EmbedBuilder()
-                        .setColor("#FF7F7F")
+                        .setColor(GIVEAWAY_COLOR)
                         .setDescription("<a:spider_cross:1514728338701287640> No giveaway found with that message ID.")
                 ]
             });
@@ -58,7 +59,7 @@ module.exports = {
         message.reply({
             embeds: [
                 new EmbedBuilder()
-                    .setColor("#D3D3D3")
+                    .setColor(GIVEAWAY_COLOR)
                     .setDescription(`<a:BlackDot:1514727923175657654> Giveaway for **${giveaway.prize}** has been deleted.`)
             ]
         });
