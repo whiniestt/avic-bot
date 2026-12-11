@@ -19,7 +19,7 @@ const db = require('../../database');
 const cooldown = new Set();
 const DEFAULT_PREFIX = ',';
 
-const BANNER_URL = 'https://raw.githubusercontent.com/whiniestt/avic-bot/main/assets/help-menu-banner-v2.png';
+const BANNER_URL = 'https://raw.githubusercontent.com/whiniestt/avic-bot/main/assets/help-menu-banner-v3.png';
 const SUPPORT_URL = 'https://discord.gg/46Vn9pdtPF';
 const WEBSITE_URL = 'https://farelol.vercel.app/';
 const INVITE_URL = 'https://discord.com/oauth2/authorize?client_id=1514506916993306744&permissions=8&integration_type=0&scope=bot+applications.commands';
