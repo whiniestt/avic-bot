@@ -10,6 +10,20 @@ const {
 
 const profileDB = require("../../database/profile");
 
+function applyProfileBanner(embed, banner) {
+    const value = typeof banner === "string" ? banner.trim() : "";
+    if (!value) return embed;
+
+    try {
+        const url = new URL(value);
+        if (url.protocol === "http:" || url.protocol === "https:") {
+            embed.setImage(url.toString());
+        }
+    } catch {}
+
+    return embed;
+}
+
 module.exports = {
     name: "profile",
     aliases: ["pf"],
@@ -53,6 +67,7 @@ module.exports = {
 
 -# Requested by ${message.author}`
             );
+        applyProfileBanner(aboutEmbed, profile.banner);
 
         const row = new ActionRowBuilder().addComponents(
 
@@ -124,6 +139,7 @@ module.exports = {
 
 -# Requested by ${message.author}`
                     );
+                applyProfileBanner(socialEmbed, data.banner);
 
                 return interaction.update({
                     embeds: [socialEmbed]
@@ -149,7 +165,8 @@ module.exports = {
 > **Voice Time:** Coming Soon
 
 -# Requested by ${message.author}`
-)
+                    );
+                applyProfileBanner(statsEmbed, data.banner);
 
                 return interaction.update({
                     embeds: [statsEmbed]
