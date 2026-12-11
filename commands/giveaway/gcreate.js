@@ -51,5 +51,13 @@ module.exports = {
         const giveawayMessage = await message.channel.send(publicGiveawayPayload(giveaway));
         giveaway.messageId = giveawayMessage.id;
         await db.set(`giveaway_${giveawayMessage.id}`, giveaway);
+
+        if (typeof message.delete === "function") {
+            try {
+                await message.delete();
+            } catch {
+                // Giveaway creation should still succeed if the bot cannot delete the command message.
+            }
+        }
     }
 };

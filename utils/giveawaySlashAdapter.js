@@ -25,7 +25,9 @@ async function executeGiveawaySlash(commandName, interaction, args = []) {
     let createdMessage = null;
     let commandReplied = false;
 
-    await interaction.deferReply({ flags: MessageFlags.IsComponentsV2 });
+    const responseFlags = MessageFlags.IsComponentsV2 |
+        (commandName === "gcreate" ? MessageFlags.Ephemeral : 0);
+    await interaction.deferReply({ flags: responseFlags });
 
     const message = {
         client: interaction.client,
