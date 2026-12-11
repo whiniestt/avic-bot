@@ -768,9 +768,10 @@ client.once("clientReady", async () => {
             guildId ? { guildId } : {}
         );
 
+        const localCommandNames = new Set(client.slashCommands.map(command => command.data.name));
         const commands = [
             ...existing
-                .filter(command => command.name !== "react")
+                .filter(command => !localCommandNames.has(command.name))
                 .map(command => command.toJSON()),
 
             ...client.slashCommands.map(command =>
