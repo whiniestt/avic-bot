@@ -228,7 +228,25 @@ function cancelConfirmationPayload(giveaway, messageId, {
         : componentsV2Payload(content, { rows: [cancelButtons] });
 }
 
-function claimNoticePayload(giveaway) {
+function winnerAnnouncementContent(giveaway) {
+    const winners = uniqueIds(giveaway.winners);
+    const claimed = new Set(uniqueIds(giveaway.claimedWinners));
+    const claimedCount = winners.filter((id) => claimed.has(id)).length;
+    const winnerMentions = winners.map((id) => `<@${id}>`).join(", ");
+    const hostMention = giveaway.hostId ? `<@${giveaway.hostId}>` : "the host";
+
+    return `> <a:giveaway:1514859685826793504> Congratulations ${winnerMentions}! You won **${giveaway.prize}** hosted by ${hostMention}.\n> Claimed: ${claimedCount}/${winnerLimit(giveaway)}.`;
+}
+
+function winnerAllowedMentions(giveaway) {
+    const users = [...new Set([
+        ...uniqueIds(giveaway.winners),
+        String(giveaway.hostId || "")
+    ].filter(Boolean))];
+    return { users, parse: [] };
+}
+
+function claimNoticePayload(giveaway, { componentsV2 = false } = {}) {
     const winners = uniqueIds(giveaway.winners);
     const claimed = new Set(uniqueIds(giveaway.claimedWinners));
     const claimedCount = winners.filter((id) => claimed.has(id)).length;
@@ -236,10 +254,12 @@ function claimNoticePayload(giveaway) {
     const row = new ActionRowBuilder().addComponents(
         button(`giveaway_claim:${giveaway.messageId}`, complete ? "All prizes claimed" : "Claim prize", ButtonStyle.Primary, complete)
     );
-    return componentsV2Payload(
-        `Congratulations ${winners.map((id) => `<@${id}>`).join(", ")}! You won **${giveaway.prize}**.\nClaimed: ${claimedCount}/${winnerLimit(giveaway)}.`,
-        { rows: [row], allowedMentions: { users: winners, parse: [] } }
-    );
+    const content = winnerAnnouncementContent(giveaway);
+    const allowedMentions = winnerAllowedMentions(giveaway);
+
+    return componentsV2
+        ? componentsV2Payload(content, { rows: [row], allowedMentions })
+        : { content, components: [row], allowedMentions };
 }
 
 async function getSupportGuildId(client) {
@@ -318,7 +338,8 @@ async function updateClaimNotice(client, giveaway) {
         ? await channel.messages.fetch(giveaway.claimMessageId).catch(() => null)
         : null;
     if (claimMessage) {
-        await claimMessage.edit(claimNoticePayload(giveaway));
+        const componentsV2 = Boolean(claimMessage.flags?.has?.(MessageFlags.IsComponentsV2));
+        await claimMessage.edit(claimNoticePayload(giveaway, { componentsV2 }));
     } else {
         claimMessage = await channel.send(claimNoticePayload(giveaway));
         giveaway.claimMessageId = claimMessage.id;
@@ -423,9 +444,8 @@ async function rerollGiveaway(client, giveaway) {
     const { channel } = await fetchGiveawayMessage(client, current);
     if (channel) {
         await channel.send({
-            ...componentsV2Payload(`The unclaimed prize was rerolled. Congratulations <@${replacement}>!`, {
-                allowedMentions: { users: [replacement], parse: [] }
-            })
+            content: winnerAnnouncementContent(current),
+            allowedMentions: winnerAllowedMentions(current)
         }).catch((error) => console.warn("GIVEAWAY REROLL NOTICE ERROR:", error?.message || String(error)));
     }
     return { ok: true, giveaway: current, winner: replacement };
