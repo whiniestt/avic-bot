@@ -400,7 +400,7 @@ const updateStatus = () => {
             type: 1
         }
         : {
-            name: `${users.toLocaleString("en-US")} Users  ·  ${servers.toLocaleString("en-US")} Servers`,
+            name: `${users.toLocaleString("en-US")} Users · ${servers.toLocaleString("en-US")} Servers`,
             type: 3
         };
     showStreamingStatus = !showStreamingStatus;
