@@ -398,8 +398,7 @@ const updateStatus = () => {
     const activity = showStreamingStatus
         ? {
             name: "/help for cmds",
-            type: 1,
-            url: "https://www.twitch.tv/FareeBot"
+            type: 1
         }
         : {
             name: `${users.toLocaleString("en-US")} Users • ${servers.toLocaleString("en-US")} Servers`,
