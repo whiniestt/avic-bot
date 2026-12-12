@@ -1,122 +1,77 @@
-const { EmbedBuilder } = require("discord.js");
-const { extractTracks, formatDuration } = require("../../utils/music");
-const { playNext } = require("../../events/musicPanel");
-const { getOrCreateMusicQueue } = require("./_utils");
+'use strict';
 
-async function resolveSearch(node, query, isUrl) {
-    if (isUrl) return node.rest.resolve(query);
-
-    let lastResult = null;
-    let lastError = null;
-
-    for (const source of ["ytsearch", "scsearch"]) {
-        try {
-            const result = await node.rest.resolve(`${source}:${query}`);
-            lastResult = result;
-            if (extractTracks(result).some((track) => track?.encoded && track?.info)) {
-                return result;
-            }
-        } catch (error) {
-            lastError = error;
-        }
-    }
-
-    if (lastResult) return lastResult;
-    throw lastError || new Error("No playable search result was returned.");
-}
+const { EmbedBuilder } = require('discord.js');
+const { formatDuration } = require('../../utils/music');
+const { getOrCreateMusicQueue } = require('./_utils');
 
 module.exports = {
-    name: "play",
-    aliases: ["p"],
+    name: 'play',
+    aliases: ['p'],
 
     async execute(message, args) {
         const client = message.client;
-
-        if (!args.length) {
-            return message.reply("Give me a song name or URL.");
+        if (!args.length) return message.reply('Give me a song name or URL.');
+        if (!message.guild) return message.reply('Music can only be used in a server.');
+        if (!message.member?.voice?.channel) return message.reply('Join a voice channel first.');
+        if (!client.musicEngineReady || !client.musicEngine?.distube) {
+            return message.reply('The music service is currently unavailable.');
         }
 
-        const query = args.join(" ").trim();
+        const query = args.join(' ').trim();
+        const queueResult = await getOrCreateMusicQueue(message, client);
+        if (queueResult.error) return message.reply(queueResult.error);
+        const { queue } = queueResult;
+        const voiceChannel = message.member.voice.channel;
+        const nativeBefore = queue.native;
+        const beforeCount = nativeBefore?.songs?.length || 0;
+        const isAppending = Boolean(nativeBefore?.songs?.length);
+        queue.textChannel = message.channel;
+
+        const engine = client.musicEngine;
+        engine.playLocks ||= new Map();
+        const previous = engine.playLocks.get(message.guild.id) || Promise.resolve();
+        const run = previous.catch(() => undefined).then(() => engine.distube.play(
+            voiceChannel,
+            query,
+            {
+                member: message.member,
+                textChannel: message.channel,
+                metadata: { requesterId: message.author.id, guildId: message.guild.id }
+            }
+        ));
+        engine.playLocks.set(message.guild.id, run.catch(() => undefined));
 
         try {
-            if (!message.guild) {
-                return message.reply("Music can only be used in a server.");
-            }
+            await run;
+            if (!isAppending) return;
 
-            if (!message.member?.voice?.channel) {
-                return message.reply("Join a voice channel first.");
-            }
-
-            if (!client.shoukaku) {
-                return message.reply("The music service is not initialized. Please contact a bot admin.");
-            }
-
-            const node = client.shoukaku.options.nodeResolver(client.shoukaku.nodes);
-
-            if (!node) {
-                return message.reply("The music service is currently unavailable.");
-            }
-
-            const isUrl = /^https?:\/\//i.test(query);
-            const result = await resolveSearch(node, query, isUrl);
-            const resolvedTracks = extractTracks(result)
-                .filter((track) => track?.encoded && track?.info);
-
-            if (!resolvedTracks.length) {
-                return message.reply("I couldn't find a playable track for that search.");
-            }
-
-            const isPlaylist = result?.loadType === "playlist" ||
-                Boolean(result?.data?.info?.name && Array.isArray(result?.data?.tracks));
-            const tracks = (isPlaylist ? resolvedTracks : resolvedTracks.slice(0, 1))
-                .slice(0, 100);
-
-            const queueResult = await getOrCreateMusicQueue(message, client);
-            if (queueResult.error) return message.reply(queueResult.error);
-            const { queue } = queueResult;
-
-            queue.textChannel = message.channel;
-            tracks.forEach((track) => {
-                track.requestedBy = message.author;
-            });
-            queue.tracks.push(...tracks);
-
-            const shouldStart = !queue.current && !queue.playing;
-
-            if (shouldStart) {
-                const started = await playNext(client, message.guild.id);
-
-                if (!started) {
-                    return message.reply("I found the track but couldn't start playback. Check the Lavalink connection.");
-                }
-
-                return;
-            }
-
-            const playlistName = result?.data?.info?.name;
-            const firstTrack = tracks[0];
-            const description = [
-                playlistName
-                    ? `Added **${playlistName}** (${tracks.length} tracks) to the queue.`
-                    : `Added **${firstTrack.info.title || "Track"}** to the queue.`,
-                `Duration: \`${formatDuration(firstTrack.info.length)}\``,
-                `Requested by ${message.author}`
-            ].join("\n");
-
+            const native = client.musicEngine.distube.getQueue(message.guild.id);
+            const added = native?.songs?.slice(beforeCount) || [];
+            if (!added.length) return;
+            const firstTrack = added[0];
+            const title = firstTrack.playlist?.name
+                ? `Added **${firstTrack.playlist.name}** (${added.length} tracks) to the queue.`
+                : added.length > 1
+                    ? `Added **${added.length} tracks** to the queue.`
+                    : `Added **${firstTrack.name || 'Track'}** to the queue.`;
             const embed = new EmbedBuilder()
-                .setColor("#FFFFFF")
-                .setTitle("Added to Queue")
-                .setDescription(description)
-                .setFooter({ text: "Fare Music" });
-
-            if (firstTrack.info.artworkUrl) {
-                embed.setThumbnail(firstTrack.info.artworkUrl);
-            }
-
+                .setColor('#FFFFFF')
+                .setTitle('Added to Queue')
+                .setDescription([
+                    title,
+                    `Duration: \`${firstTrack.isLive ? 'Live' : formatDuration((Number(firstTrack.duration) || 0) * 1000)}\``,
+                    `Requested by ${message.author}`
+                ].join('\n'))
+                .setFooter({ text: 'Fare Music' });
+            if (firstTrack.thumbnail) embed.setThumbnail(firstTrack.thumbnail);
             return message.channel.send({ embeds: [embed] });
         } catch (error) {
-            console.error("MUSIC ERROR:", error?.message || String(error));
-            return message.reply("I couldn't play that song. Check the Lavalink connection and try again.");
+            console.error('MUSIC ERROR:', error?.stack || error?.message || String(error));
+            if (!queue.native && !queue.twentyFourSeven) {
+                client.queues.delete(message.guild.id);
+                await Promise.resolve(client.musicEngine.distube.voices.leave(message.guild.id)).catch(() => undefined);
+            }
+            return message.reply('I couldn’t find or play that track. Try another song name or URL.');
         }
     }
 };

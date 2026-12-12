@@ -1,6 +1,6 @@
 const { EmbedBuilder } = require("discord.js");
 const { formatDuration, parseTimeToMilliseconds, shuffleTracks } = require("../../utils/music");
-const { playNext, sendNowPlaying } = require("../../events/musicPanel");
+const { sendNowPlaying } = require("../../events/musicPanel");
 const { getQueueForMessage, getOrCreateMusicQueue } = require("./_utils");
 
 const FILTER_PRESETS = {
@@ -48,7 +48,8 @@ const FILTER_PRESETS = {
 
 async function applyFilterPreset(queue, name) {
     await queue.player.clearFilters();
-    await queue.player.setFilters(FILTER_PRESETS[name].options);
+    queue.filterPreset = name;
+    await queue.player.setFilters();
 }
 
 function getQueue(message, client) {
@@ -127,25 +128,21 @@ async function history(message, args, client) {
 }
 
 async function queueStatus(message, args, client) {
-    if (!client.shoukaku) return message.reply("The music service is not initialized.");
+    if (!client.musicEngineReady || !client.musicEngine?.distube) return message.reply("The music service is not initialized.");
 
-    const nodes = [...client.shoukaku.nodes.values()];
-    if (!nodes.length) return message.reply("No Lavalink nodes are configured.");
-
-    const stateNames = ["connecting", "connected", "disconnecting", "disconnected"];
-    const lines = nodes.map((node) => {
-        const state = stateNames[node.state] || "unknown";
-        const stats = node.stats;
-        const playing = stats ? `${stats.playingPlayers}/${stats.players} players` : "stats unavailable";
-        const version = node.info?.version?.semver ? `Lavalink ${node.info.version.semver}` : "version unknown";
-        return `**${node.name}** — ${state} · ${playing} · ${version}`;
-    });
+    const queues = [...client.queues.values()];
+    const playing = queues.filter((queue) => queue.current).length;
+    const lines = [
+        "**Engine:** DisTube + yt-dlp/FFmpeg",
+        `**Status:** ready · ${playing} active player${playing === 1 ? "" : "s"}`,
+        "**Sources:** YouTube, SoundCloud, Spotify, direct links, and yt-dlp-supported sites"
+    ];
 
     return message.reply({
         embeds: [
             new EmbedBuilder()
                 .setColor("#FFFFFF")
-                .setTitle("Lavalink Status")
+                .setTitle("Music Engine Status")
                 .setDescription(lines.join("\n"))
         ]
     });
@@ -161,9 +158,8 @@ async function forceFix(message, args, client) {
     const queue = getQueue(message, client);
     if (!queue || !requireTrack(message, queue)) return;
 
-    await queue.player.setPaused(false);
-    await queue.player.playTrack({ track: { encoded: queue.current.encoded } });
-    queue.playing = true;
+    await queue.native.seek(0);
+    if (queue.paused) await queue.native.resume();
     queue.paused = false;
     await sendNowPlaying(client, message.guild.id, queue.current);
     return message.reply("Restarted the current track and refreshed playback.");
@@ -246,7 +242,7 @@ async function twentyFourSeven(message, args, client) {
     if (!queue.twentyFourSeven && !queue.current && !queue.tracks.length) {
         client.queues.delete(message.guild.id);
         try {
-            await client.shoukaku.leaveVoiceChannel(message.guild.id);
+            await client.musicEngine.distube.voices.leave(message.guild.id);
         } catch (error) {
             console.warn("Could not disconnect idle music player:", error?.message || String(error));
         }
