@@ -9,9 +9,9 @@ const db = require(process.cwd() + "/database");
 const { isBotOwner } = require(process.cwd() + "/utils/entitlements");
 const cooldown = new Map();
 const V2 = MessageFlags.IsComponentsV2;
-const GROK_API_KEY = process.env.GROK_API_KEY || process.env.XAI_API_KEY;
-const GROK_API_URL = "https://api.x.ai/v1/responses";
-const GROK_MODEL = process.env.GROK_MODEL || "grok-4.7";
+const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 const MAX_ATTEMPTS_PER_MODEL = 2;
 
 function containerPayload(content) {
@@ -58,80 +58,56 @@ function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function extractGrokText(response) {
-    if (typeof response?.output_text === "string") {
-        return response.output_text.trim();
-    }
-
-    return (Array.isArray(response?.output) ? response.output : [])
-        .filter(item => item?.type === "message")
-        .flatMap(item => Array.isArray(item.content) ? item.content : [])
-        .filter(part => part?.type === "output_text" && typeof part.text === "string")
-        .map(part => part.text)
-        .join("")
-        .trim();
+function extractGroqText(response) {
+    return response?.choices?.[0]?.message?.content?.trim() || "";
 }
 
-async function generateGrokResponse(input) {
-    if (!GROK_API_KEY) {
-        throw new Error("Missing GROK_API_KEY or XAI_API_KEY environment variable.");
+async function generateGroqResponse(messages) {
+    if (!GROQ_API_KEY) {
+        throw new Error("Missing GROQ_API_KEY environment variable.");
     }
 
     let lastError;
-
     for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_MODEL; attempt++) {
         try {
-            const apiResponse = await fetch(GROK_API_URL, {
+            const apiResponse = await fetch(GROQ_API_URL, {
                 method: "POST",
                 headers: {
-                    "Authorization": `Bearer ${GROK_API_KEY}`,
+                    "Authorization": `Bearer ${GROQ_API_KEY}`,
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    model: GROK_MODEL,
-                    input,
-                    store: false,
-                    reasoning: { effort: "low" },
-                    temperature: 0.7
+                    model: GROQ_MODEL,
+                    messages,
+                    temperature: 0.7,
+                    max_tokens: 1200
                 }),
-                signal: AbortSignal.timeout(120_000)
+                signal: AbortSignal.timeout(60_000)
             });
 
             let data;
-            try {
-                data = await apiResponse.json();
-            } catch {
-                data = null;
-            }
+            try { data = await apiResponse.json(); } catch { data = null; }
 
             if (!apiResponse.ok) {
-                const error = new Error(
-                    data?.error?.message || `xAI API returned HTTP ${apiResponse.status}.`
-                );
+                const error = new Error(data?.error?.message || `Groq API returned HTTP ${apiResponse.status}.`);
                 error.statusCode = apiResponse.status;
                 error.statusName = data?.error?.type || data?.error?.code || "";
                 throw error;
             }
 
-            return { text: extractGrokText(data) };
+            return { text: extractGroqText(data) };
         } catch (error) {
             lastError = error;
-            console.error(
-                `FARE GROK ERROR (${GROK_MODEL}, attempt ${attempt}):`,
-                error?.message || error
-            );
-
+            console.error(`FARE GROQ ERROR (${GROQ_MODEL}, attempt ${attempt}):`, error?.message || error);
             if (isTemporaryAiError(error) && attempt < MAX_ATTEMPTS_PER_MODEL) {
                 const backoffMs = 1000 * (2 ** (attempt - 1)) + Math.floor(Math.random() * 500);
                 await wait(backoffMs);
                 continue;
             }
-
             throw error;
         }
     }
-
-    throw lastError || new Error("Grok API request failed.");
+    throw lastError || new Error("Groq API request failed.");
 }
 
 module.exports = {
@@ -243,7 +219,7 @@ ${serverEmojiList || "None available."}`;
                 { role: "user", content: query }
             ];
 
-            const response = await generateGrokResponse(input);
+            const response = await generateGroqResponse(input);
 
             const reply =
                 response.text?.trim();
@@ -309,20 +285,20 @@ if (aiEmoji) {
         } catch (error) {
 
             console.error(
-                "FARE GROK ERROR:",
+                "FARE GROQ ERROR:",
                 error?.message || error
             );
 
             const { statusCode, statusName } = errorDetails(error);
             let errorMessage =
-                "❌ I couldn't reach Grok to answer that.";
+                "❌ I couldn't reach Groq to answer that.";
 
             if (statusCode === 429 || statusName === "RESOURCE_EXHAUSTED") {
                 errorMessage =
-                    "⏳ Grok is busy or rate-limited right now. Try again shortly.";
+                    "⏳ Groq is busy or rate-limited right now. Try again shortly.";
             } else if (statusCode === 503 || statusName === "UNAVAILABLE") {
                 errorMessage =
-                    "⚠️ Grok is temporarily unavailable, so I couldn't generate a reliable answer.";
+                    "⚠️ Groq is temporarily unavailable, so I couldn't generate a reliable answer.";
             }
 
             return loading.edit(containerPayload(errorMessage));
