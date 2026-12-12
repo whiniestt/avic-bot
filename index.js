@@ -399,6 +399,11 @@ const updateStatus = () => {
             {
                 name: `${users.toLocaleString("en-US")} Users • ${servers.toLocaleString("en-US")} Servers`,
                 type: 3
+            },
+            {
+                name: "/help for cmds",
+                type: 1,
+                url: "https://www.twitch.tv/FareeBot"
             }
         ]
     });
