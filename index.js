@@ -383,8 +383,10 @@ client.once("clientReady", () => {
     require("./events/giveawayManager")(client);
 
 // =========================
-// FARE PLAYING PRESENCE (5 MIN REFRESH)
+// FARE PRESENCE ROTATION (10 SECOND INTERVAL)
 // =========================
+
+let showStreamingStatus = false;
 
 const updateStatus = () => {
     const users = client.guilds.cache.reduce(
@@ -393,19 +395,21 @@ const updateStatus = () => {
     );
     const servers = client.guilds.cache.size;
 
+    const activity = showStreamingStatus
+        ? {
+            name: "/help for cmds",
+            type: 1,
+            url: "https://www.twitch.tv/FareeBot"
+        }
+        : {
+            name: `${users.toLocaleString("en-US")} Users • ${servers.toLocaleString("en-US")} Servers`,
+            type: 3
+        };
+    showStreamingStatus = !showStreamingStatus;
+
     client.user.setPresence({
         status: "online",
-        activities: [
-            {
-                name: `${users.toLocaleString("en-US")} Users • ${servers.toLocaleString("en-US")} Servers`,
-                type: 3
-            },
-            {
-                name: "/help for cmds",
-                type: 1,
-                url: "https://www.twitch.tv/FareeBot"
-            }
-        ]
+        activities: [activity]
     });
 
     console.log("🔄 Presence updated.");
@@ -413,7 +417,7 @@ const updateStatus = () => {
 
 updateStatus();
 
-setInterval(updateStatus, 5 * 60 * 1000);
+setInterval(updateStatus, 10 * 1000);
     // =========================
     // MESSAGE CREATE
     // =========================
