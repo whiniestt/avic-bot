@@ -11,7 +11,7 @@ const cooldown = new Map();
 const V2 = MessageFlags.IsComponentsV2;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 const MAX_ATTEMPTS_PER_MODEL = 2;
 
 function containerPayload(content) {
@@ -80,7 +80,7 @@ async function generateGroqResponse(messages) {
                     model: GROQ_MODEL,
                     messages,
                     temperature: 0.7,
-                    max_tokens: 1200
+                    max_completion_tokens: 1200
                 }),
                 signal: AbortSignal.timeout(60_000)
             });
