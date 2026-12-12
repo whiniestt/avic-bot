@@ -9,6 +9,22 @@ const {
 } = require("discord.js");
 
 const profileDB = require("../../database/profile");
+const { getActiveVoiceSeconds } = require("../../utils/voiceTime");
+
+function formatVoiceTime(seconds) {
+    let remaining = Math.max(0, Math.floor(Number(seconds) || 0));
+    const days = Math.floor(remaining / 86400);
+    remaining %= 86400;
+    const hours = Math.floor(remaining / 3600);
+    remaining %= 3600;
+    const minutes = Math.floor(remaining / 60);
+
+    const parts = [];
+    if (days) parts.push(`${days}d`);
+    if (hours) parts.push(`${hours}h`);
+    if (minutes || !parts.length) parts.push(`${minutes}m`);
+    return parts.slice(0, 2).join(" ");
+}
 
 function applyProfileBanner(embed, banner) {
     const value = typeof banner === "string" ? banner.trim() : "";
@@ -149,6 +165,9 @@ module.exports = {
 
             if (interaction.customId === "stats") {
 
+                const currentStats = await db.get(`stats.${user.id}`) || {};
+                const voiceSeconds = (Number(currentStats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
+
                 const statsEmbed = new EmbedBuilder()
                     .setColor(data.theme || "#D3D3D3")
                     .setAuthor({
@@ -162,7 +181,7 @@ module.exports = {
 > **Level:** ${Math.floor((stats.xp || 0) / 100)}
 > **XP:** ${stats.xp || 0}
 > **Messages:** ${stats.messages || 0}
-> **Voice Time:** Coming Soon
+> **Voice Time:** ${formatVoiceTime(voiceSeconds)}
 
 -# Requested by ${message.author}`
                     );
