@@ -2,6 +2,10 @@
 
 const { PermissionFlagsBits } = require('discord.js');
 const { isBotOwner } = require('../../utils/entitlements');
+const db = require('../../database');
+const { REPLY_WINDOW_MS } = require('../../utils/dmReplyRelay');
+
+const REPLY_NOTICE = '\n\n(Your replies to Fare will be forwarded to Fare’s owner.)';
 
 function reply(message, content) {
     return message.channel.send({
@@ -55,9 +59,9 @@ module.exports = {
                 allowedMentions: { parse: [] }
             });
         }
-        if (text.length > 2000) {
+        if (text.length + REPLY_NOTICE.length > 2000) {
             return message.reply({
-                content: 'The DM must be 2,000 characters or fewer.',
+                content: `The DM text must be ${2000 - REPLY_NOTICE.length} characters or fewer so Fare can include its reply-forwarding notice.`,
                 allowedMentions: { parse: [] }
             });
         }
@@ -104,12 +108,32 @@ module.exports = {
             }
         }
 
+        const routeKey = `fare_dm_reply_${recipient.id}`;
+        let previousRoute;
+        try {
+            previousRoute = await db.get(routeKey);
+            await db.set(routeKey, {
+                ownerId: String(message.author.id),
+                expiresAt: Date.now() + REPLY_WINDOW_MS
+            });
+        } catch (error) {
+            console.error('DM REPLY ROUTE SAVE FAILED:', error?.message || String(error));
+            return reply(message, 'I couldn’t set up reply forwarding, so I did not send the DM. Please try again later.');
+        }
+
         try {
             await recipient.send({
-                content: text,
+                content: `${text}${REPLY_NOTICE}`,
                 allowedMentions: { parse: [] }
             });
         } catch (error) {
+            try {
+                if (previousRoute) await db.set(routeKey, previousRoute);
+                else await db.delete(routeKey);
+            } catch (restoreError) {
+                console.error('DM REPLY ROUTE RESTORE FAILED:', restoreError?.message || String(restoreError));
+            }
+
             const cannotDM = error?.code === 50007;
             const response = cannotDM
                 ? 'I couldn’t DM that user. They may have DMs from server members disabled or may have blocked Fare.'
@@ -117,6 +141,6 @@ module.exports = {
             return reply(message, response);
         }
 
-        return reply(message, `DM sent to ${recipient.tag || recipient.username}.`);
+        return reply(message, `DM sent to ${recipient.tag || recipient.username}. Their replies to Fare will be forwarded to you while the conversation is active (30 days after the latest reply).`);
     }
 };

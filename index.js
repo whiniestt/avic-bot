@@ -33,6 +33,7 @@ const path = require("path");
 
 const db = require("./database");
 const { hasNoPrefix } = require("./utils/entitlements");
+const { forwardDmReply } = require("./utils/dmReplyRelay");
 
 function createAfkNotice(message, content, color = 0xD3D3D3, user = message.author) {
     const avatar = user.displayAvatarURL({ extension: "png", size: 128 });
@@ -423,6 +424,9 @@ setInterval(updateStatus, 10 * 1000);
     // =========================
 
     client.on("messageCreate", async (message) => {
+        if (message.author.bot) return;
+        if (!message.guild && await forwardDmReply(client, message)) return;
+
         // =========================
         // REMOVE GLOBAL AFK
         // =========================
