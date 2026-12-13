@@ -1,6 +1,6 @@
 const { EmbedBuilder } = require("discord.js");
 const { formatDuration, parseTimeToMilliseconds, shuffleTracks } = require("../../utils/music");
-const { sendNowPlaying } = require("../../events/musicPanel");
+const { sendNowPlaying, buildNowPlayingEmbed } = require("../../events/musicPanel");
 const { getQueueForMessage, getOrCreateMusicQueue } = require("./_utils");
 
 const FILTER_PRESETS = {
@@ -83,18 +83,7 @@ async function nowPlaying(message, args, client) {
     if (!queue || !requireTrack(message, queue)) return;
 
     const track = queue.current;
-    const requestedBy = track.requestedBy || "Unknown";
-    const embed = new EmbedBuilder()
-        .setColor("#FFFFFF")
-        .setTitle("Now Playing")
-        .setDescription(
-            `<:youtube:1545131580090097725> **${track.info?.title || "Unknown track"}**\n\n` +
-            `Duration: \`${formatDuration(track.info?.length)}\`\n` +
-            `Requested by ${requestedBy}`
-        )
-        .setFooter({ text: "Fare Music" });
-
-    if (track.info?.artworkUrl) embed.setThumbnail(track.info.artworkUrl);
+    const embed = buildNowPlayingEmbed(queue, track);
     if (queue.nowPlayingMessage?.url) {
         embed.addFields({ name: "Music panel", value: `[Open controls](${queue.nowPlayingMessage.url})` });
     }
