@@ -17,6 +17,7 @@ const {
     GatewayIntentBits,
     DefaultWebSocketManagerOptions,
     Collection,
+    Partials,
     EmbedBuilder,
     ContainerBuilder,
     TextDisplayBuilder,
@@ -71,8 +72,10 @@ const client = new Client({
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.GuildPresences,
         GatewayIntentBits.GuildVoiceStates,
-        GatewayIntentBits.GuildModeration
+        GatewayIntentBits.GuildModeration,
+        GatewayIntentBits.DirectMessages
     ],
+    partials: [Partials.Channel],
 
     allowedMentions: {
         repliedUser: false
