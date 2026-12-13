@@ -1,6 +1,7 @@
-const { EmbedBuilder } = require("discord.js");
+const { EmbedBuilder, AttachmentBuilder } = require("discord.js");
 const { formatDuration, parseTimeToMilliseconds, shuffleTracks } = require("../../utils/music");
-const { sendNowPlaying, buildNowPlayingEmbed } = require("../../events/musicPanel");
+const { sendNowPlaying, buildNowPlayingEmbed, CARD_FILENAME } = require("../../events/musicPanel");
+const { renderMusicCard } = require("../../utils/musicCard");
 const { getQueueForMessage, getOrCreateMusicQueue } = require("./_utils");
 
 const FILTER_PRESETS = {
@@ -84,10 +85,14 @@ async function nowPlaying(message, args, client) {
 
     const track = queue.current;
     const embed = buildNowPlayingEmbed(queue, track);
+    const card = await renderMusicCard(queue, track);
     if (queue.nowPlayingMessage?.url) {
         embed.addFields({ name: "Music panel", value: `[Open controls](${queue.nowPlayingMessage.url})` });
     }
-    return message.reply({ embeds: [embed] });
+    return message.reply({
+        embeds: [embed],
+        files: [new AttachmentBuilder(card, { name: CARD_FILENAME })]
+    });
 }
 
 async function autoplay(message, args, client) {

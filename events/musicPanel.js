@@ -2,14 +2,17 @@
 
 const {
     EmbedBuilder,
+    AttachmentBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle
 } = require('discord.js');
 const { formatDuration } = require('../utils/music');
 const { normalizeSong } = require('../music-engine/queue');
+const { renderMusicCard } = require('../utils/musicCard');
 
 const PROGRESS_REFRESH_MS = 15_000;
+const CARD_FILENAME = 'fare-now-playing.jpg';
 
 function progressBar(position, duration, width = 18) {
     if (!duration || duration <= 0) return '';
@@ -52,9 +55,7 @@ function buildNowPlayingEmbed(queue, track = null) {
         )
         .setFooter({ text: 'Fare Music' });
 
-    const artwork = current.thumbnail || info.artworkUrl;
-    if (artwork) embed.setThumbnail(artwork);
-    return embed;
+    return embed.setImage(`attachment://${CARD_FILENAME}`);
 }
 
 async function deleteNowPlaying(queue) {
@@ -83,7 +84,12 @@ function startProgressRefresh(queue) {
         }
 
         try {
-            await message.edit({ embeds: [buildNowPlayingEmbed(queue, current)] });
+            const card = await renderMusicCard(queue, current);
+            await message.edit({
+                embeds: [buildNowPlayingEmbed(queue, current)],
+                attachments: [],
+                files: [new AttachmentBuilder(card, { name: CARD_FILENAME })]
+            });
         } catch (error) {
             clearInterval(queue.nowPlayingTimer);
             queue.nowPlayingTimer = null;
@@ -116,8 +122,10 @@ async function sendNowPlaying(client, guildId, track = null) {
         new ButtonBuilder().setCustomId('music_autoplay').setLabel('Autoplay').setEmoji('<:autoplay:1545133559113580616>').setStyle(ButtonStyle.Secondary)
     );
 
+    const card = await renderMusicCard(queue, current);
     queue.nowPlayingMessage = await channel.send({
         embeds: [buildNowPlayingEmbed(queue, current)],
+        files: [new AttachmentBuilder(card, { name: CARD_FILENAME })],
         components: [row1, row2]
     });
     startProgressRefresh(queue);
@@ -136,5 +144,6 @@ module.exports = {
     sendNowPlaying,
     deleteNowPlaying,
     buildNowPlayingEmbed,
+    CARD_FILENAME,
     playNext
 };
