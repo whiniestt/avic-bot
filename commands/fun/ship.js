@@ -2,6 +2,7 @@
 
 const { EmbedBuilder } = require('discord.js');
 
+const FIXED_OWNER_ID = '1306606920836055043';
 const FIXED_SHIP_ID = '1564965573367046194';
 const FIXED_SCORE = 97;
 
@@ -9,18 +10,12 @@ module.exports = {
     name: 'ship',
     aliases: ['shipping'],
     async execute(message) {
-        const requesterName = message.member?.displayName ||
-            message.author?.globalName ||
-            message.author?.username ||
-            'You';
-        const bar = '█████████░';
-
         const embed = new EmbedBuilder()
             .setColor(0x3D4752)
-            .setTitle(`💘 ${requesterName} × 97%`)
+            .setTitle('Ship')
             .setDescription(
-                `<@${message.author.id}> + <@${FIXED_SHIP_ID}>\n\n` +
-                `💕 **${FIXED_SCORE}% compatibility**\n${bar}`
+                `<@${FIXED_OWNER_ID}> + <@${FIXED_SHIP_ID}>\n\n` +
+                `**${FIXED_SCORE}% compatibility**`
             )
             .setFooter({ text: 'Fare • Ship' })
             .setTimestamp();
