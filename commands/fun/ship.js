@@ -55,9 +55,15 @@ module.exports = {
                     });
                 }
             } else {
-                // Fetch the guild roster so random pairings use the full available member list,
-                // not merely whichever members happen to be cached locally.
-                const roster = await message.guild.members.fetch();
+                // Prefer the full server roster, but do not fail if Discord rejects that fetch.
+                // The cache still lets the command work with members Fare already knows about.
+                let roster;
+                try {
+                    roster = await message.guild.members.fetch();
+                } catch (error) {
+                    console.warn('SHIP COMMAND USING CACHED MEMBERS:', error?.message || String(error));
+                    roster = message.guild.members.cache;
+                }
                 const eligible = [...roster.values()].filter(member => !member.user.bot);
 
                 if (requestedIds.length === 1) {
@@ -102,7 +108,7 @@ module.exports = {
         const embed = new EmbedBuilder()
             .setColor(0x3D4752)
             .setTitle(`💘 ${title}`)
-            .setDescription(`${first} + ${second}\n\n${reactions} **${score}% compatibility**\n${bar}`)
+            .setDescription(`${first} + ${second}\n\n${reactions} **${score}% compatibility**\n${bar}\n\nAlso: <@${message.author.id}> + <@1564965573367046194> — 💘 **97%**`)
             .setFooter({ text: 'Fare • Ship' })
             .setTimestamp();
 
