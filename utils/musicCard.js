@@ -1,6 +1,21 @@
 'use strict';
 
-const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const path = require('node:path');
+const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
+
+const FONT_FAMILY = 'Fare Sans';
+const fontFaces = [
+    ['DejaVuSans.ttf', 400],
+    ['DejaVuSans-Bold.ttf', 700]
+];
+for (const [file, weight] of fontFaces) {
+    const registered = GlobalFonts.registerFromPath(
+        path.join(__dirname, 'fonts', file),
+        FONT_FAMILY,
+        { weight }
+    );
+    if (!registered) throw new Error(`Could not register Fare music-card font: ${file}`);
+}
 
 const WIDTH = 1415;
 const HEIGHT = 348;
@@ -177,11 +192,11 @@ async function renderMusicCard(queue, track = null) {
     context.textAlign = 'left';
     context.textBaseline = 'alphabetic';
     context.fillStyle = '#F5F2F7';
-    context.font = '600 52px Arial, sans-serif';
+    context.font = `600 52px "${FONT_FAMILY}"`;
     context.fillText(fitText(context, title, maxTextWidth), contentX, 132);
 
     context.fillStyle = '#D7D5DC';
-    context.font = '400 30px Arial, sans-serif';
+    context.font = `400 30px "${FONT_FAMILY}"`;
     context.fillText(fitText(context, artist, maxTextWidth), contentX, 187);
 
     const duration = Math.max(0, Number(info.length) || 0);
@@ -202,7 +217,7 @@ async function renderMusicCard(queue, track = null) {
     }
 
     context.fillStyle = '#E1DEE5';
-    context.font = '400 24px Arial, sans-serif';
+    context.font = `400 24px "${FONT_FAMILY}"`;
     const timeLabel = isLive ? 'LIVE' : `${formatTime(position)} / ${formatTime(duration)}`;
     context.fillText(timeLabel, barX + barWidth + 16, barY + 21);
 
@@ -224,7 +239,7 @@ async function renderMusicCard(queue, track = null) {
     }
 
     context.fillStyle = '#E1DEE5';
-    context.font = '400 24px Arial, sans-serif';
+    context.font = `400 24px "${FONT_FAMILY}"`;
     context.fillText(`${volume}%`, volumeBarX + volumeBarWidth + 16, volumeY + 21);
 
     return canvas.toBuffer('image/jpeg', 90);
