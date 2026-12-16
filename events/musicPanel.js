@@ -33,17 +33,34 @@ function buildNowPlayingComponents(queue, track = null) {
     const current = normalizeSong(track || queue?.current);
     if (!current) return [];
 
+    const filterOptions = [
+        ['reset', '♻️ Reset', 'Remove every active filter'],
+        ['bassboost', '🔊 Bass Boost', 'Punchy, fuller low end'],
+        ['superbass', '💥 Super Bass', 'Heavy sub-bass — turn the volume down first'],
+        ['nightcore', '⚡ Nightcore', 'Faster and higher pitched'],
+        ['vaporwave', '🌴 Vaporwave', 'Slower and lower pitched'],
+        ['slowed', '🌙 Slowed', 'Slowed down with a warm, rounded sound'],
+        ['lofi', '📻 Lo-Fi', 'Muffled, cozy, study-beats feel'],
+        ['8d', '🎧 8D Audio', 'Sound rotates around your head (use headphones)'],
+        ['treble', '✨ Treble Boost', 'Brighter, crisper highs'],
+        ['soft', '🍃 Soft', 'Gentler, less harsh highs'],
+        ['pop', '🎶 Pop', 'Vocal-forward, tuned for pop'],
+        ['karaoke', '🎙️ Karaoke', 'Tries to cut the vocals so you can sing along'],
+        ['tremolo', '〰️ Tremolo', 'Pulsing volume wobble'],
+        ['vibrato', '🎻 Vibrato', 'Pitch wobble, like a shaky violin']
+    ];
     const filterRow = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
             .setCustomId('music_filters')
-            .setPlaceholder('Select Filters')
+            .setPlaceholder(queue.filterPreset ? `Active: ${filterOptions.find(([value]) => value === queue.filterPreset)?.[1]?.replace(/^\\S+\\s/, '') || queue.filterPreset}` : 'Select Filters')
             .setMinValues(1)
             .setMaxValues(1)
-            .addOptions({
-                label: 'Filters coming soon',
-                value: 'filters_pending',
-                description: 'Audio filters will be added here.'
-            })
+            .addOptions(filterOptions.map(([value, label, description]) => ({
+                label: label.replace(/^\\S+\\s/, ''),
+                value,
+                description,
+                emoji: label.match(/^\\S+/)?.[0]
+            })))
     );
     const playbackRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId('music_play').setLabel(queue.paused ? 'Play' : 'Pause').setStyle(ButtonStyle.Secondary),
