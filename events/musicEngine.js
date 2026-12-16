@@ -65,9 +65,19 @@ module.exports = (client) => {
                 emitAddListWhenCreatingQueue: false,
                 joinNewVoiceChannel: false,
                 customFilters: {
+                    bassboost: 'bass=g=8:f=110:w=0.6',
+                    superbass: 'bass=g=14:f=75:w=0.8',
+                    nightcore: 'asetrate=48000*1.25,aresample=48000',
+                    vaporwave: 'asetrate=48000*0.8,aresample=48000',
+                    slowed: 'atempo=0.85',
+                    lofi: 'lowpass=f=3000,highpass=f=180,acrusher=bits=12:mode=log:aa=1',
                     '8d': 'apulsator=hz=0.125',
-                    vibrato: 'vibrato=f=4:d=0.75',
-                    lowpass: 'lowpass=f=2000:p=2'
+                    treble: 'treble=g=6:f=6000:w=0.7',
+                    soft: 'treble=g=-4:f=5000:w=0.7,acompressor=threshold=0.12:ratio=2:attack=20:release=250',
+                    pop: 'equalizer=f=120:width_type=h:width=100:g=2,equalizer=f=3000:width_type=h:width=1800:g=3',
+                    karaoke: 'stereotools=mlev=0.03',
+                    tremolo: 'tremolo=f=5:d=0.7',
+                    vibrato: 'vibrato=f=4:d=0.75'
                 },
                 ffmpeg: {
                     path: ffmpegPath,
