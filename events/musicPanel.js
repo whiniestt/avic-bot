@@ -1,11 +1,14 @@
 'use strict';
 
 const {
-    EmbedBuilder,
     AttachmentBuilder,
     ActionRowBuilder,
     ButtonBuilder,
-    ButtonStyle
+    ButtonStyle,
+    ContainerBuilder,
+    MediaGalleryBuilder,
+    MediaGalleryItemBuilder,
+    MessageFlags
 } = require('discord.js');
 const { formatDuration } = require('../utils/music');
 const { normalizeSong } = require('../music-engine/queue');
@@ -25,37 +28,36 @@ function formatElapsed(milliseconds) {
     return milliseconds <= 0 ? '0:00' : formatDuration(milliseconds);
 }
 
-function buildNowPlayingEmbed(queue, track = null) {
+function buildNowPlayingComponents(queue, track = null) {
     const current = normalizeSong(track || queue?.current);
-    if (!current) return null;
+    if (!current) return [];
 
-    const info = current.info || {};
-    const duration = Math.max(0, Number(info.length) || 0);
-    const rawPosition = Math.max(0, Number(queue?.player?.position) || 0);
-    const position = duration ? Math.min(rawPosition, duration) : rawPosition;
-    const isLive = Boolean(current.isLive || info.isStream || duration <= 0);
-    const artist = info.author || current.uploader?.name || 'Unknown artist';
-    const volume = Math.max(0, Math.round(Number(queue?.volume ?? 100)));
-    const volumeFill = Math.min(10, Math.round(Math.min(volume, 100) / 10));
-    const volumeBar = `${'▰'.repeat(volumeFill)}${'▱'.repeat(10 - volumeFill)}`;
+    const filterRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('music_filters').setLabel('Select Filters').setStyle(ButtonStyle.Secondary)
+    );
+    const playbackRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('music_play').setLabel(queue.paused ? 'Play' : 'Pause').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_skip').setLabel('Skip').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_stop').setLabel('Stop').setStyle(ButtonStyle.Danger)
+    );
+    const optionsRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('music_loop').setLabel('Loop').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_shuffle').setLabel('Shuffle').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_autoplay').setLabel('Autoplay').setStyle(ButtonStyle.Secondary)
+    );
 
-    const playbackLine = isLive
-        ? '🔴 **LIVE**'
-        : `\`${progressBar(position, duration)}\`  \`${formatElapsed(position)} / ${formatDuration(duration)}\``;
-
-    const embed = new EmbedBuilder()
-        .setColor('#FFFFFF')
-        .setAuthor({ name: 'NOW PLAYING' })
-        .setTitle(String(info.title || current.name || 'Unknown track').slice(0, 256))
-        .setDescription(
-            `**${String(artist).slice(0, 256)}**\n\n` +
-            `${playbackLine}\n` +
-            `🔊 \`${volumeBar}\` **${volume}%**\n\n` +
-            `Requested by ${current.requestedBy || 'Unknown'}`
+    const container = new ContainerBuilder()
+        .setAccentColor(0x29292F)
+        .addMediaGalleryComponents(
+            new MediaGalleryBuilder().addItems(
+                new MediaGalleryItemBuilder().setURL(`attachment://${CARD_FILENAME}`)
+            )
         )
-        .setFooter({ text: 'Fare Music' });
+        .addActionRowComponents(filterRow)
+        .addActionRowComponents(playbackRow)
+        .addActionRowComponents(optionsRow);
 
-    return embed.setImage(`attachment://${CARD_FILENAME}`);
+    return [container];
 }
 
 async function deleteNowPlaying(queue) {
@@ -86,7 +88,8 @@ function startProgressRefresh(queue) {
         try {
             const card = await renderMusicCard(queue, current);
             await message.edit({
-                embeds: [buildNowPlayingEmbed(queue, current)],
+                components: buildNowPlayingComponents(queue, current),
+                flags: MessageFlags.IsComponentsV2,
                 attachments: [],
                 files: [new AttachmentBuilder(card, { name: CARD_FILENAME })]
             });
@@ -129,7 +132,8 @@ async function sendNowPlaying(client, guildId, track = null) {
 
     const card = await renderMusicCard(queue, current);
     queue.nowPlayingMessage = await channel.send({
-        embeds: [buildNowPlayingEmbed(queue, current)],
+        components: buildNowPlayingComponents(queue, current),
+        flags: MessageFlags.IsComponentsV2,
         files: [new AttachmentBuilder(card, { name: CARD_FILENAME })],
         components: [filterRow, playbackRow, optionsRow]
     });
@@ -148,7 +152,7 @@ async function playNext(client, guildId) {
 module.exports = {
     sendNowPlaying,
     deleteNowPlaying,
-    buildNowPlayingEmbed,
+    buildNowPlayingComponents,
     CARD_FILENAME,
     playNext
 };
