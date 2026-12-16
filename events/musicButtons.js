@@ -34,10 +34,22 @@ module.exports = (client) => {
 
         try {
             if (interaction.isStringSelectMenu() && interaction.customId === 'music_filters') {
-                return interaction.reply({
-                    content: '🎛️ Audio filter options will be added here soon.',
-                    ephemeral: true
-                });
+                const selected = interaction.values[0];
+                if (selected === 'reset') {
+                    await queue.player.clearFilters();
+                    queue.filterPreset = null;
+                    queue.filterEnabled = false;
+                    return interaction.reply({ content: '♻️ **All audio filters have been reset.**', ephemeral: true });
+                }
+                const supported = new Set(['bassboost', 'superbass', 'nightcore', 'vaporwave', 'slowed', 'lofi', '8d', 'treble', 'soft', 'pop', 'karaoke', 'tremolo', 'vibrato']);
+                if (!supported.has(selected)) {
+                    return interaction.reply({ content: 'That filter is not available.', ephemeral: true });
+                }
+                await queue.player.clearFilters();
+                queue.filterPreset = selected;
+                queue.filterEnabled = true;
+                await queue.player.setFilters();
+                return interaction.reply({ content: `🎧 **${selected === '8d' ? '8D Audio' : selected.replace(/\\b\\w/g, (letter) => letter.toUpperCase())}** enabled.`, ephemeral: true });
             }
 
             if (interaction.customId === 'music_previous') {
