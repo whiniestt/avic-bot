@@ -7,10 +7,9 @@ module.exports = (client) => {
         if (!interaction.isButton()) return;
 
         const musicButtons = [
-            'music_previous',
+            'music_filters',
             'music_play',
             'music_skip',
-            'music_queue',
             'music_stop',
             'music_loop',
             'music_shuffle',
@@ -34,6 +33,13 @@ module.exports = (client) => {
         }
 
         try {
+            if (interaction.customId === 'music_filters') {
+                return interaction.reply({
+                    content: '🎛️ Filter controls are coming soon.',
+                    ephemeral: true
+                });
+            }
+
             if (interaction.customId === 'music_previous') {
                 if (!queue.native || !queue.history.length) {
                     return interaction.reply({
@@ -62,12 +68,7 @@ module.exports = (client) => {
                     const rowData = row.toJSON();
                     rowData.components = rowData.components.map((component) => {
                         if (component.custom_id === 'music_play') {
-                            return {
-                                ...component,
-                                emoji: paused
-                                    ? { id: '1533532040102674652', name: 'pause1' }
-                                    : { id: '1533532009450831945', name: 'play' }
-                            };
+                            return { ...component, label: paused ? 'Pause' : 'Play' };
                         }
                         return component;
                     });
