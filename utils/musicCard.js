@@ -22,6 +22,7 @@ const HEIGHT = 348;
 const ART_SIZE = 292;
 const ART_X = 28;
 const ART_Y = 28;
+const PANEL_RADIUS = 34;
 const MAX_ARTWORK_BYTES = 8 * 1024 * 1024;
 const ARTWORK_CACHE_LIMIT = 32;
 const artworkCache = new Map();
@@ -171,7 +172,7 @@ async function renderMusicCard(queue, track = null) {
     context.fillRect(0, 0, WIDTH, HEIGHT);
     context.save();
     context.beginPath();
-    context.roundRect(2, 2, WIDTH - 4, HEIGHT - 4, HEIGHT / 2);
+    context.roundRect(2, 2, WIDTH - 4, HEIGHT - 4, PANEL_RADIUS);
     context.clip();
 
     if (artwork) {
@@ -205,7 +206,7 @@ async function renderMusicCard(queue, track = null) {
     context.strokeStyle = 'rgba(255,255,255,0.13)';
     context.lineWidth = 2;
     context.beginPath();
-    context.roundRect(3, 3, WIDTH - 6, HEIGHT - 6, HEIGHT / 2);
+    context.roundRect(3, 3, WIDTH - 6, HEIGHT - 6, PANEL_RADIUS);
     context.stroke();
     context.restore();
 
