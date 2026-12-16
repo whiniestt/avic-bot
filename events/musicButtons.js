@@ -4,7 +4,7 @@ const { deleteNowPlaying } = require('./musicPanel');
 
 module.exports = (client) => {
     client.on('interactionCreate', async (interaction) => {
-        if (!interaction.isButton()) return;
+        if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
 
         const musicButtons = [
             'music_filters',
@@ -33,9 +33,9 @@ module.exports = (client) => {
         }
 
         try {
-            if (interaction.customId === 'music_filters') {
+            if (interaction.isStringSelectMenu() && interaction.customId === 'music_filters') {
                 return interaction.reply({
-                    content: '🎛️ Filter controls are coming soon.',
+                    content: '🎛️ Audio filter options will be added here soon.',
                     ephemeral: true
                 });
             }
