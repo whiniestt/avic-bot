@@ -166,38 +166,43 @@ async function renderMusicCard(queue, track = null) {
     const canvas = createCanvas(WIDTH, HEIGHT);
     const context = canvas.getContext('2d');
 
-    // Capsule-shaped glass panel, with a dark blurred-artwork-inspired backdrop.
-    context.fillStyle = '#08090d';
+    // Use the current track's own cover as the blurred, translucent glass backdrop.
+    context.fillStyle = '#09090d';
     context.fillRect(0, 0, WIDTH, HEIGHT);
-    const panel = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
-    panel.addColorStop(0, '#29252b');
-    panel.addColorStop(0.34, '#1b1a20');
-    panel.addColorStop(0.72, '#17171e');
-    panel.addColorStop(1, '#20212a');
-    roundedRect(context, 2, 2, WIDTH - 4, HEIGHT - 4, HEIGHT / 2, panel);
-
-    // Soft ambient color bloom behind the artwork and title.
-    const glow = context.createRadialGradient(ART_X + ART_SIZE / 2, HEIGHT / 2, 12, ART_X + ART_SIZE / 2, HEIGHT / 2, 500);
-    glow.addColorStop(0, 'rgba(205, 169, 117, 0.36)');
-    glow.addColorStop(0.38, 'rgba(139, 83, 137, 0.20)');
-    glow.addColorStop(1, 'rgba(35, 25, 42, 0)');
     context.save();
     context.beginPath();
     context.roundRect(2, 2, WIDTH - 4, HEIGHT - 4, HEIGHT / 2);
     context.clip();
-    context.fillStyle = glow;
-    context.fillRect(0, 0, 700, HEIGHT);
 
+    if (artwork) {
+        // Overscale the cover so blur never leaves empty edges.
+        context.filter = 'blur(30px)';
+        const bgScale = Math.max((WIDTH + 100) / artwork.width, (HEIGHT + 100) / artwork.height);
+        const bgWidth = artwork.width * bgScale;
+        const bgHeight = artwork.height * bgScale;
+        context.drawImage(artwork, (WIDTH - bgWidth) / 2, (HEIGHT - bgHeight) / 2, bgWidth, bgHeight);
+        context.filter = 'none';
+    }
+
+    // Dark glass tint keeps the text readable while preserving the cover's colours.
+    const glassTint = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    glassTint.addColorStop(0, 'rgba(10,10,13,0.56)');
+    glassTint.addColorStop(0.42, 'rgba(13,13,18,0.72)');
+    glassTint.addColorStop(1, 'rgba(8,9,14,0.78)');
+    context.fillStyle = glassTint;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Subtle light reflection across the glass surface.
     const glassSheen = context.createLinearGradient(0, 0, 0, HEIGHT);
-    glassSheen.addColorStop(0, 'rgba(255,255,255,0.075)');
-    glassSheen.addColorStop(0.48, 'rgba(255,255,255,0.012)');
-    glassSheen.addColorStop(1, 'rgba(255,255,255,0.035)');
+    glassSheen.addColorStop(0, 'rgba(255,255,255,0.10)');
+    glassSheen.addColorStop(0.42, 'rgba(255,255,255,0.015)');
+    glassSheen.addColorStop(1, 'rgba(255,255,255,0.045)');
     context.fillStyle = glassSheen;
     context.fillRect(0, 0, WIDTH, HEIGHT);
     context.restore();
 
     context.save();
-    context.strokeStyle = 'rgba(255,255,255,0.12)';
+    context.strokeStyle = 'rgba(255,255,255,0.13)';
     context.lineWidth = 2;
     context.beginPath();
     context.roundRect(3, 3, WIDTH - 6, HEIGHT - 6, HEIGHT / 2);
@@ -216,18 +221,18 @@ async function renderMusicCard(queue, track = null) {
     context.textAlign = 'left';
     context.textBaseline = 'alphabetic';
     context.save();
-    context.shadowColor = 'rgba(255,255,255,0.34)';
-    context.shadowBlur = 18;
+    context.shadowColor = 'rgba(255,255,255,0.22)';
+    context.shadowBlur = 12;
     context.fillStyle = '#FFFFFF';
-    context.font = `700 52px "${FONT_FAMILY}"`;
+    context.font = `600 50px Arial, sans-serif`;
     context.fillText(fitText(context, title, maxTextWidth), contentX, 132);
     context.restore();
 
     context.save();
-    context.shadowColor = 'rgba(218,190,255,0.20)';
-    context.shadowBlur = 12;
+    context.shadowColor = 'rgba(255,255,255,0.12)';
+    context.shadowBlur = 8;
     context.fillStyle = 'rgba(245,242,250,0.88)';
-    context.font = `400 30px "${FONT_FAMILY}"`;
+    context.font = `400 30px Arial, sans-serif`;
     context.fillText(fitText(context, artist, maxTextWidth), contentX, 187);
     context.restore();
 
