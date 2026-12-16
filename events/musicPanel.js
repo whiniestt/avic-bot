@@ -109,24 +109,29 @@ async function sendNowPlaying(client, guildId, track = null) {
     const channel = queue.textChannel;
     if (!channel?.isTextBased?.()) return;
 
-    const row1 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_previous').setEmoji('<:music_previous:1533525855530258442>').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_play').setEmoji('<:pause1:1533532040102674652>').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_skip').setEmoji('<:music_next:1533525838337802250>').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_queue').setEmoji('<:queue:1545136690790797332>').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_stop').setEmoji('<:stop:1545135614117019699>').setStyle(ButtonStyle.Danger)
+    const filterRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('music_filters')
+            .setLabel('Select Filters')
+            .setEmoji('🎛️')
+            .setStyle(ButtonStyle.Secondary)
     );
-    const row2 = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_loop').setLabel('Loop').setEmoji('<:loop:1533527395246538964>').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_shuffle').setLabel('Shuffle').setEmoji('<:shuffle:1545131552504025132>').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_autoplay').setLabel('Autoplay').setEmoji('<:autoplay:1545133559113580616>').setStyle(ButtonStyle.Secondary)
+    const playbackRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('music_play').setLabel(queue.paused ? 'Play' : 'Pause').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_skip').setLabel('Skip').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_stop').setLabel('Stop').setStyle(ButtonStyle.Danger)
+    );
+    const optionsRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('music_loop').setLabel('Loop').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_shuffle').setLabel('Shuffle').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('music_autoplay').setLabel('Autoplay').setStyle(ButtonStyle.Secondary)
     );
 
     const card = await renderMusicCard(queue, current);
     queue.nowPlayingMessage = await channel.send({
         embeds: [buildNowPlayingEmbed(queue, current)],
         files: [new AttachmentBuilder(card, { name: CARD_FILENAME })],
-        components: [row1, row2]
+        components: [filterRow, playbackRow, optionsRow]
     });
     startProgressRefresh(queue);
 }
