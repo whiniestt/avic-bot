@@ -5,6 +5,7 @@ const {
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
+    StringSelectMenuBuilder,
     ContainerBuilder,
     MediaGalleryBuilder,
     MediaGalleryItemBuilder,
@@ -33,7 +34,16 @@ function buildNowPlayingComponents(queue, track = null) {
     if (!current) return [];
 
     const filterRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_filters').setLabel('Select Filters').setStyle(ButtonStyle.Secondary)
+        new StringSelectMenuBuilder()
+            .setCustomId('music_filters')
+            .setPlaceholder('Select Filters')
+            .setMinValues(1)
+            .setMaxValues(1)
+            .addOptions({
+                label: 'Filters coming soon',
+                value: 'filters_pending',
+                description: 'Audio filters will be added here.'
+            })
     );
     const playbackRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId('music_play').setLabel(queue.paused ? 'Play' : 'Pause').setStyle(ButtonStyle.Secondary),
