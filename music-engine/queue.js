@@ -2,13 +2,18 @@
 
 const FILTER_NAMES = {
     bassboost: 'bassboost',
+    superbass: 'superbass',
     nightcore: 'nightcore',
     vaporwave: 'vaporwave',
+    slowed: 'slowed',
+    lofi: 'lofi',
     '8d': '8d',
+    treble: 'treble',
+    soft: 'soft',
+    pop: 'pop',
     karaoke: 'karaoke',
     tremolo: 'tremolo',
-    vibrato: 'vibrato',
-    lowpass: 'lowpass'
+    vibrato: 'vibrato'
 };
 
 function normalizeSong(song) {
