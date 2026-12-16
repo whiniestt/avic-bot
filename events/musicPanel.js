@@ -112,30 +112,13 @@ async function sendNowPlaying(client, guildId, track = null) {
     const channel = queue.textChannel;
     if (!channel?.isTextBased?.()) return;
 
-    const filterRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId('music_filters')
-            .setLabel('Select Filters')
-            .setEmoji('🎛️')
-            .setStyle(ButtonStyle.Secondary)
-    );
-    const playbackRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_play').setLabel(queue.paused ? 'Play' : 'Pause').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_skip').setLabel('Skip').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_stop').setLabel('Stop').setStyle(ButtonStyle.Danger)
-    );
-    const optionsRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_loop').setLabel('Loop').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_shuffle').setLabel('Shuffle').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_autoplay').setLabel('Autoplay').setStyle(ButtonStyle.Secondary)
-    );
+
 
     const card = await renderMusicCard(queue, current);
     queue.nowPlayingMessage = await channel.send({
         components: buildNowPlayingComponents(queue, current),
         flags: MessageFlags.IsComponentsV2,
         files: [new AttachmentBuilder(card, { name: CARD_FILENAME })],
-        components: [filterRow, playbackRow, optionsRow]
     });
     startProgressRefresh(queue);
 }
