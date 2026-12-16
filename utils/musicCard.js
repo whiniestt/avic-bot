@@ -166,19 +166,43 @@ async function renderMusicCard(queue, track = null) {
     const canvas = createCanvas(WIDTH, HEIGHT);
     const context = canvas.getContext('2d');
 
-    const background = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
-    background.addColorStop(0, '#211923');
-    background.addColorStop(0.48, '#19191f');
-    background.addColorStop(1, '#111216');
-    context.fillStyle = background;
+    // Capsule-shaped glass panel, with a dark blurred-artwork-inspired backdrop.
+    context.fillStyle = '#08090d';
     context.fillRect(0, 0, WIDTH, HEIGHT);
+    const panel = context.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    panel.addColorStop(0, '#29252b');
+    panel.addColorStop(0.34, '#1b1a20');
+    panel.addColorStop(0.72, '#17171e');
+    panel.addColorStop(1, '#20212a');
+    roundedRect(context, 2, 2, WIDTH - 4, HEIGHT - 4, HEIGHT / 2, panel);
 
-    const glow = context.createRadialGradient(ART_X + ART_SIZE / 2, HEIGHT / 2, 20, ART_X + ART_SIZE / 2, HEIGHT / 2, 450);
-    glow.addColorStop(0, 'rgba(164, 47, 140, 0.50)');
-    glow.addColorStop(0.5, 'rgba(89, 37, 90, 0.22)');
+    // Soft ambient color bloom behind the artwork and title.
+    const glow = context.createRadialGradient(ART_X + ART_SIZE / 2, HEIGHT / 2, 12, ART_X + ART_SIZE / 2, HEIGHT / 2, 500);
+    glow.addColorStop(0, 'rgba(205, 169, 117, 0.36)');
+    glow.addColorStop(0.38, 'rgba(139, 83, 137, 0.20)');
     glow.addColorStop(1, 'rgba(35, 25, 42, 0)');
+    context.save();
+    context.beginPath();
+    context.roundRect(2, 2, WIDTH - 4, HEIGHT - 4, HEIGHT / 2);
+    context.clip();
     context.fillStyle = glow;
-    context.fillRect(0, 0, 620, HEIGHT);
+    context.fillRect(0, 0, 700, HEIGHT);
+
+    const glassSheen = context.createLinearGradient(0, 0, 0, HEIGHT);
+    glassSheen.addColorStop(0, 'rgba(255,255,255,0.075)');
+    glassSheen.addColorStop(0.48, 'rgba(255,255,255,0.012)');
+    glassSheen.addColorStop(1, 'rgba(255,255,255,0.035)');
+    context.fillStyle = glassSheen;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+    context.restore();
+
+    context.save();
+    context.strokeStyle = 'rgba(255,255,255,0.12)';
+    context.lineWidth = 2;
+    context.beginPath();
+    context.roundRect(3, 3, WIDTH - 6, HEIGHT - 6, HEIGHT / 2);
+    context.stroke();
+    context.restore();
 
     context.save();
     context.shadowColor = 'rgba(0, 0, 0, 0.48)';
@@ -191,13 +215,21 @@ async function renderMusicCard(queue, track = null) {
     const maxTextWidth = WIDTH - contentX - 40;
     context.textAlign = 'left';
     context.textBaseline = 'alphabetic';
-    context.fillStyle = '#F5F2F7';
-    context.font = `600 52px "${FONT_FAMILY}"`;
+    context.save();
+    context.shadowColor = 'rgba(255,255,255,0.34)';
+    context.shadowBlur = 18;
+    context.fillStyle = '#FFFFFF';
+    context.font = `700 52px "${FONT_FAMILY}"`;
     context.fillText(fitText(context, title, maxTextWidth), contentX, 132);
+    context.restore();
 
-    context.fillStyle = '#D7D5DC';
+    context.save();
+    context.shadowColor = 'rgba(218,190,255,0.20)';
+    context.shadowBlur = 12;
+    context.fillStyle = 'rgba(245,242,250,0.88)';
     context.font = `400 30px "${FONT_FAMILY}"`;
     context.fillText(fitText(context, artist, maxTextWidth), contentX, 187);
+    context.restore();
 
     const duration = Math.max(0, Number(info.length) || 0);
     const position = Math.max(0, Number(queue?.player?.position) || 0);
