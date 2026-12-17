@@ -89,16 +89,17 @@ module.exports = (client) => {
                         ephemeral: true
                     });
                 }
-                const paused = queue.paused;
-                await queue.player.setPaused(!paused);
-                queue.paused = !paused;
+                const wasPaused = queue.paused;
+                await queue.player.setPaused(!wasPaused);
+                queue.paused = !wasPaused;
                 const updatedComponents = interaction.message.components.map((row) => {
                     const rowData = row.toJSON();
                     rowData.components = rowData.components.map((component) => {
                         if (component.custom_id === 'music_play') {
                             return {
                                 ...component,
-                                emoji: paused
+                                // While playing, show the pause icon; while paused, show play.
+                                emoji: wasPaused
                                     ? { id: '1582981780841963660', name: 'pause' }
                                     : { id: '1582981786269392936', name: 'play' }
                             };
@@ -129,9 +130,9 @@ module.exports = (client) => {
                 const list = queue.tracks
                     .slice(0, 10)
                     .map((track, index) => `${index + 1}. **${track.info?.title || track.name || 'Unknown track'}**`)
-                    .join('\n');
+                    .join('\\n');
                 return interaction.reply({
-                    content: `<:queue:1545136690790797332> **Queue**\n\n${list}`,
+                    content: `<:queue:1545136690790797332> **Queue**\\n\\n${list}`,
                     ephemeral: true
                 });
             }
