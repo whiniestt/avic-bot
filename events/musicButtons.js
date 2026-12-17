@@ -90,8 +90,8 @@ module.exports = (client) => {
                     });
                 }
                 const wasPaused = queue.paused;
-                await queue.player.setPaused(!wasPaused);
-                queue.paused = !wasPaused;
+                const nextPaused = !wasPaused;
+                queue.paused = nextPaused;
                 const updatedComponents = interaction.message.components.map((row) => {
                     const rowData = row.toJSON();
                     rowData.components = rowData.components.map((component) => {
@@ -108,7 +108,15 @@ module.exports = (client) => {
                     });
                     return rowData;
                 });
-                return interaction.update({ components: updatedComponents });
+                // Update Discord's button immediately; don't wait for the audio player operation.
+                await interaction.update({ components: updatedComponents });
+                try {
+                    await queue.player.setPaused(nextPaused);
+                } catch (error) {
+                    queue.paused = wasPaused;
+                    console.error('MUSIC PAUSE ERROR:', error?.message || String(error));
+                }
+                return;
             }
 
             if (interaction.customId === 'music_skip') {
