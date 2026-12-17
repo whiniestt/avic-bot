@@ -69,7 +69,7 @@ function buildNowPlayingComponents(queue, track = null) {
     const playbackRow = new ActionRowBuilder().addComponents(
         iconButton('music_autoplay', 'autoplay', '1582981799791829108'),
         iconButton('music_previous', 'previous', '1582981797417984160'),
-        iconButton('music_play', queue.paused ? 'play' : 'pause', queue.paused ? '1582981786269392936' : '1582981780841963660'),
+        iconButton('music_play', queue.paused ? 'pause' : 'play', queue.paused ? '1582981780841963660' : '1582981786269392936'),
         iconButton('music_skip', 'next', '1582981791369793577'),
         iconButton('music_loop', 'loop', '1582981788739964938')
     );
