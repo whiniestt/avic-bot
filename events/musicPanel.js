@@ -62,15 +62,23 @@ function buildNowPlayingComponents(queue, track = null) {
                 emoji: label.match(/^\\S+/)?.[0]
             })))
     );
+    const emoji = (name, id) => ({ id, name });
+    const iconButton = (customId, name, id, style = ButtonStyle.Secondary) =>
+        new ButtonBuilder().setCustomId(customId).setStyle(style).setEmoji(emoji(name, id));
+
     const playbackRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_play').setLabel(queue.paused ? 'Play' : 'Pause').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_skip').setLabel('Skip').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_stop').setLabel('Stop').setStyle(ButtonStyle.Danger)
+        iconButton('music_autoplay', 'autoplay', '1582981799791829108'),
+        iconButton('music_previous', 'previous', '1582981797417984160'),
+        iconButton('music_play', queue.paused ? 'play' : 'pause', queue.paused ? '1582981786269392936' : '1582981780841963660'),
+        iconButton('music_skip', 'next', '1582981791369793577'),
+        iconButton('music_loop', 'loop', '1582981788739964938')
     );
-    const optionsRow = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId('music_loop').setLabel('Loop').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_shuffle').setLabel('Shuffle').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId('music_autoplay').setLabel('Autoplay').setStyle(ButtonStyle.Secondary)
+    const utilityRow = new ActionRowBuilder().addComponents(
+        iconButton('music_shuffle', 'shuffle', '1582981805399871508'),
+        iconButton('music_seek_back', '10s_backward', '1582981802631504014'),
+        iconButton('music_stop', 'stop', '1582981783748616343', ButtonStyle.Danger),
+        iconButton('music_seek_forward', '10s_forward', '1582981794654068847'),
+        iconButton('music_heart', 'heart', '1582981774458224871')
     );
 
     const container = new ContainerBuilder()
@@ -82,7 +90,7 @@ function buildNowPlayingComponents(queue, track = null) {
         )
         .addActionRowComponents(filterRow)
         .addActionRowComponents(playbackRow)
-        .addActionRowComponents(optionsRow);
+        .addActionRowComponents(utilityRow);
 
     return [container];
 }
