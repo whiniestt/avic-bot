@@ -98,10 +98,10 @@ module.exports = (client) => {
                         if (component.custom_id === 'music_play') {
                             return {
                                 ...component,
-                                // While playing, show the pause icon; while paused, show play.
+                                // Match the icon to the current state: play while playing, pause while paused.
                                 emoji: wasPaused
-                                    ? { id: '1582981780841963660', name: 'pause' }
-                                    : { id: '1582981786269392936', name: 'play' }
+                                    ? { id: '1582981786269392936', name: 'play' }
+                                    : { id: '1582981780841963660', name: 'pause' }
                             };
                         }
                         return component;
