@@ -9,6 +9,7 @@ module.exports = (client) => {
         const musicButtons = [
             'music_filters',
             'music_play',
+            'music_previous',
             'music_skip',
             'music_stop',
             'music_loop',
@@ -95,7 +96,12 @@ module.exports = (client) => {
                     const rowData = row.toJSON();
                     rowData.components = rowData.components.map((component) => {
                         if (component.custom_id === 'music_play') {
-                            return { ...component, label: paused ? 'Pause' : 'Play' };
+                            return {
+                                ...component,
+                                emoji: paused
+                                    ? { id: '1582981780841963660', name: 'pause' }
+                                    : { id: '1582981786269392936', name: 'play' }
+                            };
                         }
                         return component;
                     });
