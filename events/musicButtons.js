@@ -13,7 +13,10 @@ module.exports = (client) => {
             'music_stop',
             'music_loop',
             'music_shuffle',
-            'music_autoplay'
+            'music_autoplay',
+            'music_seek_back',
+            'music_seek_forward',
+            'music_heart'
         ];
         if (!musicButtons.includes(interaction.customId)) return;
 
@@ -50,6 +53,18 @@ module.exports = (client) => {
                 queue.filterEnabled = true;
                 await queue.player.setFilters();
                 return interaction.reply({ content: `🎧 **${selected === '8d' ? '8D Audio' : selected.replace(/\\b\\w/g, (letter) => letter.toUpperCase())}** enabled.`, ephemeral: true });
+            }
+
+            if (interaction.customId === 'music_seek_back' || interaction.customId === 'music_seek_forward') {
+                const delta = interaction.customId === 'music_seek_back' ? -10000 : 10000;
+                const nextPosition = Math.max(0, queue.player.position + delta);
+                await queue.player.seekTo(nextPosition);
+                return interaction.reply({ content: delta < 0 ? '⏪ Rewound 10 seconds.' : '⏩ Forwarded 10 seconds.', ephemeral: true });
+            }
+
+            if (interaction.customId === 'music_heart') {
+                const title = queue.current?.info?.title || queue.current?.name || 'the current track';
+                return interaction.reply({ content: `♡ Now playing: **${title}**`, ephemeral: true });
             }
 
             if (interaction.customId === 'music_previous') {
