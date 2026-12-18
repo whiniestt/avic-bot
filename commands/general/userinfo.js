@@ -1,14 +1,50 @@
 const { EmbedBuilder } = require("discord.js");
 
+async function resolveMember(message, args) {
+    // Replying is safe for an information command: show the replied-to member.
+    if (message.reference?.messageId) {
+        const replied = await message.fetchReference().catch(() => null);
+        if (replied?.author?.id) {
+            const member = await message.guild.members.fetch(replied.author.id).catch(() => null);
+            if (member) return member;
+        }
+    }
+
+    const input = String(args[0] || "").trim();
+    if (!input) return message.member;
+
+    const mention = input.match(/^<@!?(\d+)>$/);
+    const id = mention?.[1] || (/^\d{15,22}$/.test(input) ? input : null);
+    if (id) return message.guild.members.fetch(id).catch(() => null);
+
+    const query = input.replace(/^@/, "").toLowerCase();
+    const matches = await message.guild.members.fetch({ query, limit: 10 }).catch(() => null);
+    if (!matches) return null;
+
+    const exact = matches.filter(member =>
+        [member.user.username, member.user.globalName, member.displayName]
+            .filter(Boolean)
+            .some(name => name.toLowerCase() === query)
+    );
+
+    return exact.size === 1 ? exact.first() : null;
+}
+
 module.exports = {
     name: "userinfo",
 
     async execute(message, args) {
+        const member = await resolveMember(message, args);
 
-        const member =
-            message.mentions.members.first() ||
-            message.guild.members.cache.get(args[0]) ||
-            message.member;
+        if (!member) {
+            return message.reply({
+                embeds: [
+                    new EmbedBuilder()
+                        .setColor("#ED4245")
+                        .setDescription("<:WarningIcon:1514708751385497721> User not found. Mention a server member, provide their ID, or use their exact username.")
+                ]
+            });
+        }
 
         const user = member.user;
 
@@ -20,7 +56,6 @@ module.exports = {
             .map(r => r.toString());
 
         const topRole = member.roles.highest;
-
         const perms = member.permissions.toArray().slice(0, 6).join(", ");
 
         const voice = member.voice.channel
@@ -62,12 +97,8 @@ module.exports = {
 > ${message.guild.ownerId === user.id ? "Server Owner" : "Member"}`
             );
 
-        // =========================
-        // ADD BANNER (IF USER HAS ONE)
-        // =========================
         try {
             const fetchedUser = await user.fetch();
-
             if (fetchedUser.banner) {
                 embed.setImage(
                     `https://cdn.discordapp.com/banners/${user.id}/${fetchedUser.banner}.png?size=1024`
@@ -77,16 +108,11 @@ module.exports = {
             console.log("Banner fetch error:", err);
         }
 
-        // =========================
-        // FOOTER (Requested by + icon + time)
-        // =========================
         embed.setFooter({
             text: `Requested by ${message.author.username} !! | ${new Date().toLocaleString()}`,
             iconURL: message.author.displayAvatarURL({ dynamic: true })
         });
 
-        return message.reply({
-            embeds: [embed]
-        });
+        return message.reply({ embeds: [embed] });
     }
 };
