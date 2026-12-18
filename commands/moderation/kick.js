@@ -1,8 +1,8 @@
 const { PermissionsBitField, EmbedBuilder } = require('discord.js');
 
 async function resolveTarget(message, args) {
-  // A reply to a message can be used as the target when no target argument is given.
-  if (!args.length && message.reference?.messageId) {
+  // If this command is sent as a reply, the replied-to author is always the target.
+  if (message.reference?.messageId) {
     const replied = await message.fetchReference().catch(() => null);
     if (replied?.member) return replied.member;
     if (replied?.author?.id) {
@@ -52,7 +52,7 @@ module.exports = {
       return message.reply({ embeds: [errorEmbed("I can't kick this user (role too high or missing permissions).")] });
     }
 
-    const reasonArgs = !args[0] && message.reference?.messageId ? args : args.slice(1);
+    const reasonArgs = message.reference?.messageId ? args : args.slice(1);
     const reason = reasonArgs.join(' ') || 'No reason provided';
 
     const dmEmbed = new EmbedBuilder()
