@@ -52,7 +52,8 @@ module.exports = {
       return message.reply({ embeds: [errorEmbed("I can't kick this user (role too high or missing permissions).")] });
     }
 
-    const reason = args.slice(1).join(' ') || 'No reason provided';
+    const reasonArgs = !args[0] && message.reference?.messageId ? args : args.slice(1);
+    const reason = reasonArgs.join(' ') || 'No reason provided';
 
     const dmEmbed = new EmbedBuilder()
       .setColor('#FAA61A')
