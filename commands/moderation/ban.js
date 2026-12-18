@@ -1,5 +1,35 @@
 const { PermissionsBitField, EmbedBuilder } = require('discord.js');
 
+async function resolveTarget(message, args) {
+  // A reply to a message can be used as the target when no target argument is given.
+  if (!args.length && message.reference?.messageId) {
+    const replied = await message.fetchReference().catch(() => null);
+    if (replied?.member) return replied.member;
+    if (replied?.author?.id) {
+      return message.guild.members.fetch(replied.author.id).catch(() => null);
+    }
+  }
+
+  const input = String(args[0] || '').trim();
+  if (!input) return null;
+
+  const mention = input.match(/^<@!?(\d+)>$/);
+  const id = mention?.[1] || ( /^\d{15,22}$/.test(input) ? input : null );
+  if (id) return message.guild.members.fetch(id).catch(() => null);
+
+  // Resolve an exact username, global display name, or server nickname.
+  const query = input.replace(/^@/, '').toLowerCase();
+  const matches = await message.guild.members.fetch({ query, limit: 10 }).catch(() => null);
+  if (!matches) return null;
+
+  const exact = matches.filter(member =>
+    [member.user.username, member.user.globalName, member.displayName]
+      .filter(Boolean)
+      .some(name => name.toLowerCase() === query)
+  );
+  return exact.size === 1 ? exact.first() : null;
+}
+
 function errorEmbed(text) {
   return new EmbedBuilder()
     .setColor('#ED4245')
@@ -13,9 +43,9 @@ module.exports = {
       return message.reply({ embeds: [errorEmbed("You don't have permission to ban members.")] });
     }
 
-    const target = message.mentions.members.first();
+    const target = await resolveTarget(message, args);
     if (!target) {
-      return message.reply({ embeds: [errorEmbed('Mention a user to ban.')] });
+      return message.reply({ embeds: [errorEmbed('Provide a valid member mention, user ID, exact username, or reply to their message. Usage: `,ban @user [reason]`.')] });
     }
 
     if (!target.bannable) {
