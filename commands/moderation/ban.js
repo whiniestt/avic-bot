@@ -1,15 +1,6 @@
 const { PermissionsBitField, EmbedBuilder } = require('discord.js');
 
 async function resolveTarget(message, args) {
-  // If this command is sent as a reply, the replied-to author is always the target.
-  if (message.reference?.messageId) {
-    const replied = await message.fetchReference().catch(() => null);
-    if (replied?.member) return replied.member;
-    if (replied?.author?.id) {
-      return message.guild.members.fetch(replied.author.id).catch(() => null);
-    }
-  }
-
   const input = String(args[0] || '').trim();
   if (!input) return null;
 
@@ -45,14 +36,14 @@ module.exports = {
 
     const target = await resolveTarget(message, args);
     if (!target) {
-      return message.reply({ embeds: [errorEmbed('Provide a valid member mention, user ID, exact username, or reply to their message. Usage: `,ban @user [reason]`.')] });
+      return message.reply({ embeds: [errorEmbed('Provide a valid member mention, user ID, exact username, or Usage: `,ban @user [reason]`.')] });
     }
 
     if (!target.bannable) {
       return message.reply({ embeds: [errorEmbed("I can't ban this user (role too high or missing permissions).")] });
     }
 
-    const reasonArgs = message.reference?.messageId ? args : args.slice(1);
+    const reasonArgs = args.slice(1);
     const reason = reasonArgs.join(' ') || 'No reason provided';
 
     const dmEmbed = new EmbedBuilder()
