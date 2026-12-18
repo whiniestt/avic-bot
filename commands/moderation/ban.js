@@ -4,8 +4,8 @@ async function resolveTarget(message, args, client) {
   const input = String(args[0] || '').trim();
   if (!input) return null;
 
-  const mention = input.match(/^<@!?(\\d+)>$/);
-  const id = mention?.[1] || (/^\\d{15,22}$/.test(input) ? input : null);
+  const mention = input.match(/^<@!?(\d+)>$/);
+  const id = mention?.[1] || (/^\d{15,22}$/.test(input) ? input : null);
 
   if (id) {
     const member = await message.guild.members.fetch(id).catch(() => null);
