@@ -51,7 +51,8 @@ module.exports = {
             .setTitle('Fare has left the server')
             .setDescription(
                 'Fare has been removed from **' + guild.name + '** by the bot owner.\n\n' +
-                'The bot will now leave this server. Thank you for having Fare.'
+                'The bot will now leave this server. Thank you for having Fare.\n\n' +
+                '**Need help or want to stay connected?** [Join the Fare Support Server](https://discord.gg/rgvaneUnDe)'
             )
             .setThumbnail(client.user.displayAvatarURL({ extension: 'png', size: 256 }))
             .setFooter({ text: 'Fare Development' })
