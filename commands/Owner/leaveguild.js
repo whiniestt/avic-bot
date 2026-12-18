@@ -5,14 +5,40 @@ const { isBotOwner } = require('../../utils/entitlements');
 
 const COLOR = 0x3D4752;
 
-function parseUserIds(args) {
+async function resolveUserIds(args, guild) {
     const ids = new Set();
-    for (const arg of args) {
-        const match = String(arg).match(/^<@!?(\d+)>$|^(\d{15,22})$/);
-        const id = match?.[1] || match?.[2];
-        if (id) ids.add(id);
+    const unresolved = [];
+
+    for (const rawArg of args) {
+        const arg = String(rawArg).trim();
+        const idMatch = arg.match(/^<@!?(\d+)>$|^(\d{15,22})$/);
+        const id = idMatch?.[1] || idMatch?.[2];
+
+        if (id) {
+            ids.add(id);
+            continue;
+        }
+
+        // Discord usernames can only be resolved among members of this server.
+        const username = arg.replace(/^@/, '').toLowerCase();
+        if (!username) continue;
+
+        try {
+            const matches = await guild.members.fetch({ query: username, limit: 10 });
+            const exactMatches = matches.filter(member =>
+                [member.user.username, member.user.globalName, member.displayName]
+                    .filter(Boolean)
+                    .some(name => name.toLowerCase() === username)
+            );
+
+            if (exactMatches.size === 1) ids.add(exactMatches.first().id);
+            else unresolved.push(arg);
+        } catch {
+            unresolved.push(arg);
+        }
     }
-    return [...ids];
+
+    return { ids: [...ids], unresolved };
 }
 
 module.exports = {
@@ -45,7 +71,8 @@ module.exports = {
             });
         }
 
-        const extraUserIds = parseUserIds(args.slice(1));
+        const { ids: extraUserIds, unresolved: unresolvedUsers } =
+            await resolveUserIds(args.slice(1), guild);
         const embed = new EmbedBuilder()
             .setColor(COLOR)
             .setTitle('Fare has left the server')
@@ -94,7 +121,10 @@ module.exports = {
         const result = [
             'Fare is leaving **' + guild.name + '** (' + guild.id + ').',
             systemNoticeSent ? 'System-channel notice sent.' : 'System-channel notice could not be sent.',
-            'DMs delivered: ' + dmSent + '; failed: ' + dmFailed + '.'
+            'DMs delivered: ' + dmSent + '; failed: ' + dmFailed + '.',
+            ...(unresolvedUsers.length
+                ? ['Could not resolve these usernames (use an exact username or user ID): ' + unresolvedUsers.join(', ')]
+                : [])
         ].join('\n');
 
         await message.reply({ content: result, allowedMentions: { parse: [] } }).catch(() => {});
