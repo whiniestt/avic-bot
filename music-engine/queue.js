@@ -8,6 +8,7 @@ const FILTER_NAMES = {
     slowed: 'slowed',
     lofi: 'lofi',
     '8d': '8d',
+    lowpass: 'lowpass',
     treble: 'treble',
     soft: 'soft',
     pop: 'pop',
