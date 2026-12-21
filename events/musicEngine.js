@@ -72,6 +72,7 @@ module.exports = (client) => {
                     slowed: 'atempo=0.85',
                     lofi: 'lowpass=f=3000,highpass=f=180,acrusher=bits=12:mode=log:aa=1',
                     '8d': 'apulsator=hz=0.125',
+                    lowpass: 'lowpass=f=3000',
                     treble: 'treble=g=6:f=6000:w=0.7',
                     soft: 'treble=g=-4:f=5000:w=0.7,acompressor=threshold=0.12:ratio=2:attack=20:release=250',
                     pop: 'equalizer=f=120:width_type=h:width=100:g=2,equalizer=f=3000:width_type=h:width=1800:g=3',
