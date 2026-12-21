@@ -43,7 +43,7 @@ const FILTER_PRESETS = {
     },
     lowpass: {
         label: "Low-pass",
-        options: { lowPass: { smoothing: 20 } }
+        options: {}
     }
 };
 
