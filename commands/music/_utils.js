@@ -23,8 +23,28 @@ async function getOrCreateMusicQueue(message, client) {
     }
 
     let queue = client.queues.get(message.guild.id);
-    if (queue && queue.voiceChannelId && queue.voiceChannelId !== voiceChannel.id) {
-        return { error: 'Join the same voice channel as the bot to control playback.' };
+    const connectedChannelId = botMember?.voice?.channelId || null;
+
+    // A cached queue can outlive the actual Discord voice connection. Discard
+    // that stale state before trying to create a fresh connection.
+    if (queue && !connectedChannelId) {
+        if (queue.native) {
+            queue._state.native = null;
+        }
+        if (!queue.twentyFourSeven) {
+            client.queues.delete(message.guild.id);
+            queue = null;
+        } else {
+            queue.voiceChannelId = voiceChannel.id;
+        }
+    }
+
+    if (connectedChannelId && connectedChannelId !== voiceChannel.id) {
+        return { error: 'Join the same voice channel as me, or wait until I disconnect from the other channel.' };
+    }
+
+    if (queue && connectedChannelId === voiceChannel.id) {
+        queue.voiceChannelId = connectedChannelId;
     }
 
     try {
