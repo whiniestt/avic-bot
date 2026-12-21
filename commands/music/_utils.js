@@ -23,10 +23,12 @@ async function getOrCreateMusicQueue(message, client) {
     }
 
     let queue = client.queues.get(message.guild.id);
-    const connectedChannelId = botMember?.voice?.channelId || null;
+    const activeVoice = client.musicEngine.distube.voices?.get?.(message.guild.id) || null;
+    const connectedChannelId = activeVoice?.channelId || null;
 
-    // A queue can remain cached after Discord has dropped the voice connection.
-    if (queue && !connectedChannelId) {
+    // Discord's cached member voice state can outlive DisTube's actual connection.
+    // Only the DisTube voice manager is authoritative for whether Fare is connected.
+    if (queue && !activeVoice) {
         if (queue.nowPlayingTimer) {
             clearInterval(queue.nowPlayingTimer);
             queue.nowPlayingTimer = null;
