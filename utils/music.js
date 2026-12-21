@@ -28,34 +28,48 @@ function formatDuration(milliseconds) {
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
+function clearStaleQueue(client, guildId, queue) {
+    if (queue?.nowPlayingTimer) {
+        clearInterval(queue.nowPlayingTimer);
+        queue.nowPlayingTimer = null;
+    }
+    if (queue?.nowPlayingMessage) {
+        void queue.nowPlayingMessage.delete().catch(() => undefined);
+        queue.nowPlayingMessage = null;
+    }
+    if (queue?._state) {
+        queue._state.native = null;
+        queue._state.voiceChannelId = null;
+    }
+    if (!queue?.twentyFourSeven && client.queues?.get(guildId) === queue) {
+        client.queues.delete(guildId);
+    }
+}
+
 function getQueueForMessage(message, client) {
     if (!message.guild) {
         return { error: "Music commands can only be used in a server." };
     }
 
-    const queue = client.queues?.get(message.guild.id);
+    const guildId = message.guild.id;
+    const queue = client.queues?.get(guildId);
+    if (!queue) return { error: "Nothing is playing in this server." };
 
-    if (!queue) {
-        return { error: "Nothing is playing in this server." };
+    const botVoiceChannelId = message.guild.members.me?.voice?.channelId || null;
+    const nativeVoiceChannelId = queue.native?.voiceChannel?.id || null;
+
+    if (!botVoiceChannelId || !queue.native || !nativeVoiceChannelId ||
+        nativeVoiceChannelId !== botVoiceChannelId) {
+        clearStaleQueue(client, guildId, queue);
+        return { error: "Fare isn't connected to an active music session. Start playback again." };
     }
 
-    const userVoiceChannelId = message.member?.voice?.channelId;
+    const userVoiceChannelId = message.member?.voice?.channelId || null;
     if (!userVoiceChannelId) {
-        return { error: "Join the bot's voice channel to control playback." };
+        return { error: "Join Fare's voice channel to control playback." };
     }
-
-    const botVoiceChannelId = message.guild.members.me?.voice?.channelId;
-    if (!botVoiceChannelId) {
-        return { error: "I'm not connected to a voice channel right now. Start playback with `,play <song>`." };
-    }
-
-    const activeVoiceChannelId = queue.native?.voiceChannel?.id || botVoiceChannelId;
-    if (activeVoiceChannelId !== botVoiceChannelId) {
-        return { error: "My music session is out of sync. Try `,play <song>` to reconnect." };
-    }
-
     if (userVoiceChannelId !== botVoiceChannelId) {
-        return { error: "Join the same voice channel as the bot to control playback." };
+        return { error: "Join the same voice channel as Fare to control playback." };
     }
 
     queue.voiceChannelId = botVoiceChannelId;
