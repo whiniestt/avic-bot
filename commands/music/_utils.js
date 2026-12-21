@@ -25,26 +25,32 @@ async function getOrCreateMusicQueue(message, client) {
     let queue = client.queues.get(message.guild.id);
     const connectedChannelId = botMember?.voice?.channelId || null;
 
-    // A cached queue can outlive the actual Discord voice connection. Discard
-    // that stale state before trying to create a fresh connection.
+    // A queue can remain cached after Discord has dropped the voice connection.
     if (queue && !connectedChannelId) {
-        if (queue.native) {
+        if (queue.nowPlayingTimer) {
+            clearInterval(queue.nowPlayingTimer);
+            queue.nowPlayingTimer = null;
+        }
+        if (queue.nowPlayingMessage) {
+            await queue.nowPlayingMessage.delete().catch(() => undefined);
+            queue.nowPlayingMessage = null;
+        }
+        if (queue._state) {
             queue._state.native = null;
+            queue._state.voiceChannelId = null;
         }
         if (!queue.twentyFourSeven) {
             client.queues.delete(message.guild.id);
             queue = null;
-        } else {
-            queue.voiceChannelId = voiceChannel.id;
         }
     }
 
     if (connectedChannelId && connectedChannelId !== voiceChannel.id) {
-        return { error: 'Join the same voice channel as me, or wait until I disconnect from the other channel.' };
+        return { error: 'Fare is already connected to another voice channel. Use ,leave first.' };
     }
 
-    if (queue && connectedChannelId === voiceChannel.id) {
-        queue.voiceChannelId = connectedChannelId;
+    if (queue?.native && queue.native.voiceChannel?.id !== voiceChannel.id) {
+        return { error: 'The current music session is in another voice channel. Use ,leave first.' };
     }
 
     try {
