@@ -46,6 +46,8 @@ function clearStaleQueue(client, guildId, queue) {
     }
 }
 
+const { attachNativeQueue } = require('../music-engine/queue');
+
 function getQueueForMessage(message, client) {
     if (!message.guild) {
         return { error: "Music commands can only be used in a server." };
@@ -55,14 +57,21 @@ function getQueueForMessage(message, client) {
     const queue = client.queues?.get(guildId);
     if (!queue) return { error: "Nothing is playing in this server." };
 
+    // DisTube is the source of truth. The compatibility queue in client.queues
+    // can outlive a voice disconnect or a failed track transition.
+    const distube = client.musicEngine?.distube;
+    const native = distube?.getQueue?.(guildId) || null;
     const botVoiceChannelId = message.guild.members.me?.voice?.channelId || null;
-    const nativeVoiceChannelId = queue.native?.voiceChannel?.id || null;
+    const nativeVoiceChannelId = native?.voiceChannel?.id || null;
 
-    if (!botVoiceChannelId || !queue.native || !nativeVoiceChannelId ||
+    if (!native || !botVoiceChannelId || !nativeVoiceChannelId ||
         nativeVoiceChannelId !== botVoiceChannelId) {
         clearStaleQueue(client, guildId, queue);
         return { error: "Fare isn't connected to an active music session. Start playback again." };
     }
+
+    // Refresh the wrapper in case DisTube replaced its native queue object.
+    if (queue.native !== native) attachNativeQueue(queue, native);
 
     const userVoiceChannelId = message.member?.voice?.channelId || null;
     if (!userVoiceChannelId) {
