@@ -7,6 +7,7 @@ module.exports = (client) => {
         if (!interaction.isButton() && !interaction.isStringSelectMenu()) return;
 
         const musicButtons = [
+            'music_queue',
             'music_filters',
             'music_play',
             'music_previous',
@@ -29,9 +30,34 @@ module.exports = (client) => {
         }
 
         const queue = client.queues.get(interaction.guild.id);
-        if (!queue) {
+        const botVoiceChannelId = interaction.guild.members.me?.voice?.channelId;
+        const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+        const userVoiceChannelId = member?.voice?.channelId;
+
+        if (!queue || !queue.native || !queue.current) {
             return interaction.reply({
                 content: '<a:spider_cross:1514728338701287640> **__Nothing is playing right now.__**',
+                ephemeral: true
+            });
+        }
+
+        if (!botVoiceChannelId) {
+            return interaction.reply({
+                content: '<a:spider_cross:1514728338701287640> **__Fare is not connected to a voice channel right now.__**',
+                ephemeral: true
+            });
+        }
+
+        if (!userVoiceChannelId || userVoiceChannelId !== botVoiceChannelId) {
+            return interaction.reply({
+                content: '<a:spider_cross:1514728338701287640> **__Join the same voice channel as Fare to control playback.__**',
+                ephemeral: true
+            });
+        }
+
+        if (queue.native.voiceChannel?.id && queue.native.voiceChannel.id !== botVoiceChannelId) {
+            return interaction.reply({
+                content: '<a:spider_cross:1514728338701287640> **__The music session is out of sync. Start playback again.__**',
                 ephemeral: true
             });
         }
@@ -115,6 +141,22 @@ module.exports = (client) => {
                 } catch (error) {
                     queue.paused = wasPaused;
                     console.error('MUSIC PAUSE ERROR:', error?.message || String(error));
+                    const rollbackComponents = interaction.message.components.map((row) => {
+                        const rowData = row.toJSON();
+                        rowData.components = rowData.components.map((component) => {
+                            if (component.custom_id === 'music_play') {
+                                return {
+                                    ...component,
+                                    emoji: wasPaused
+                                        ? { id: '1582981780841963660', name: 'pause' }
+                                        : { id: '1582981786269392936', name: 'play' }
+                                };
+                            }
+                            return component;
+                        });
+                        return rowData;
+                    });
+                    await interaction.message.edit({ components: rollbackComponents }).catch(() => undefined);
                 }
                 return;
             }
