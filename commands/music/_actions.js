@@ -163,16 +163,16 @@ async function volume(message, args, client) {
     const queue = getQueue(message, client);
     if (!queue) return;
 
-    if (!args[0]) return message.reply(`Current volume: **${queue.volume ?? 100}/1000**.`);
+    if (!args[0]) return message.reply(`Current volume: **${queue.volume ?? 100}/100**.`);
 
     const value = Number(args[0]);
-    if (!Number.isInteger(value) || value < 0 || value > 1000) {
-        return message.reply("Set volume to a whole number from 0 to 1000.");
+    if (!Number.isInteger(value) || value < 0 || value > 100) {
+        return message.reply("Set volume to a whole number from 0 to 100.");
     }
 
     await queue.player.setGlobalVolume(value);
     queue.volume = value;
-    return message.reply(`Volume set to **${value}/1000**.`);
+    return message.reply(`Volume set to **${value}/100**.`);
 }
 
 async function replay(message, args, client) {
