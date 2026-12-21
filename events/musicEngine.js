@@ -133,7 +133,14 @@ module.exports = (client) => {
 
             distube.on(Events.DISCONNECT, (native) => {
                 const queue = client.queues.get(native.id);
-                if (queue) void deleteNowPlaying(queue);
+                if (!queue) return;
+                void deleteNowPlaying(queue);
+                // DisTube has disconnected: never leave a dead native queue marked as live.
+                queue._state.native = null;
+                queue._state.voiceChannelId = null;
+                if (!queue.twentyFourSeven && client.queues.get(native.id) === queue) {
+                    client.queues.delete(native.id);
+                }
             });
 
             distube.on(Events.ERROR, (error, native, song) => {
