@@ -39,16 +39,26 @@ function getQueueForMessage(message, client) {
         return { error: "Nothing is playing in this server." };
     }
 
-    const voiceChannel = message.member?.voice?.channel;
-
-    if (!voiceChannel) {
+    const userVoiceChannelId = message.member?.voice?.channelId;
+    if (!userVoiceChannelId) {
         return { error: "Join the bot's voice channel to control playback." };
     }
 
-    if (voiceChannel.id !== queue.voiceChannelId) {
+    const botVoiceChannelId = message.guild.members.me?.voice?.channelId;
+    if (!botVoiceChannelId) {
+        return { error: "I'm not connected to a voice channel right now. Start playback with `,play <song>`." };
+    }
+
+    const activeVoiceChannelId = queue.native?.voiceChannel?.id || botVoiceChannelId;
+    if (activeVoiceChannelId !== botVoiceChannelId) {
+        return { error: "My music session is out of sync. Try `,play <song>` to reconnect." };
+    }
+
+    if (userVoiceChannelId !== botVoiceChannelId) {
         return { error: "Join the same voice channel as the bot to control playback." };
     }
 
+    queue.voiceChannelId = botVoiceChannelId;
     return { queue };
 }
 
