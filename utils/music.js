@@ -61,10 +61,11 @@ function getQueueForMessage(message, client) {
     // can outlive a voice disconnect or a failed track transition.
     const distube = client.musicEngine?.distube;
     const native = distube?.getQueue?.(guildId) || null;
-    const botVoiceChannelId = message.guild.members.me?.voice?.channelId || null;
+    const activeVoice = distube?.voices?.get?.(guildId) || null;
+    const botVoiceChannelId = activeVoice?.channelId || null;
     const nativeVoiceChannelId = native?.voiceChannel?.id || null;
 
-    if (!native || !botVoiceChannelId || !nativeVoiceChannelId ||
+    if (!native || !activeVoice || !botVoiceChannelId || !nativeVoiceChannelId ||
         nativeVoiceChannelId !== botVoiceChannelId) {
         clearStaleQueue(client, guildId, queue);
         return { error: "Fare isn't connected to an active music session. Start playback again." };
