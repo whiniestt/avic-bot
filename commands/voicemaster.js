@@ -144,7 +144,7 @@ module.exports = {
         .setAccentColor(0x57F287)
         .addTextDisplayComponents(
           new TextDisplayBuilder().setContent(
-            `## Voicemaster Configured\\nCreated generator ${generator} under **〢 Fare VoiceMaster** with interface in ${interfaceChannel}.`
+            `**Voicemaster Configured**\nCreated generator ${generator} under **〢 Fare VoiceMaster** with interface in ${interfaceChannel}.`
           )
         );
 
