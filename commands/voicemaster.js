@@ -30,15 +30,25 @@ const help = (message) => message.reply({
     ].join("\n"))]
 });
 const panel = () => ({
-  embeds: [new EmbedBuilder().setColor(0xD3D3D3).setTitle("VoiceMaster Controls")
-    .setDescription("Join your temporary voice channel, then use the controls below. Only its owner can change settings.")],
+  content: "## VoiceMaster Interface\n**Button Usage**\n<:rename:1555538605504602235> — **[Rename](https://discord.gg/rgvaneUnDe)** your voice channel\n<:lock:1555538617005248562> — **[Lock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unlock:1555538618624253965> — **[Unlock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:hide:1555538608419639396> — **[Hide](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unhide:1555538603436671100> — **[Reveal](https://discord.gg/rgvaneUnDe)** your voice channel\n<:limit:1555538620306296872> — **[Limit](https://discord.gg/rgvaneUnDe)** your voice channel user limit\n<:permit:1555538611338870884> — **[Permit](https://discord.gg/rgvaneUnDe)** a user\n<:ban:1555538623653351424> — **[Ban](https://discord.gg/rgvaneUnDe)** a user\n<:chatlock:1582909970536464604> — **[Lock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:chatunlock:1582909936420003950> — **[Unlock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:transfer:1555538610088972308> — **[Transfer](https://discord.gg/rgvaneUnDe)** ownership\n<:claim:1555538621698932921> — **[Claim](https://discord.gg/rgvaneUnDe)** ownership\n\n— By [Fare Development](https://discord.gg/rgvaneUnDe)",
   components: [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:lock").setLabel("Lock").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("vm:unlock").setLabel("Unlock").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("vm:hide").setLabel("Hide").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("vm:unhide").setLabel("Unhide").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("vm:claim").setLabel("Claim").setStyle(ButtonStyle.Primary)
+      new ButtonBuilder().setCustomId("vm:rename").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538605504602235", name: "rename" }),
+      new ButtonBuilder().setCustomId("vm:lock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538617005248562", name: "lock" }),
+      new ButtonBuilder().setCustomId("vm:unlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538618624253965", name: "unlock" }),
+      new ButtonBuilder().setCustomId("vm:hide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538608419639396", name: "hide" }),
+      new ButtonBuilder().setCustomId("vm:unhide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538603436671100", name: "unhide" })
+    ),
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("vm:limit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538620306296872", name: "limit" }),
+      new ButtonBuilder().setCustomId("vm:permit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538611338870884", name: "permit" }),
+      new ButtonBuilder().setCustomId("vm:ban").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538623653351424", name: "ban" }),
+      new ButtonBuilder().setCustomId("vm:chatlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1582909970536464604", name: "chatlock" }),
+      new ButtonBuilder().setCustomId("vm:chatunlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1582909936420003950", name: "chatunlock" })
+    ),
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("vm:transfer").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538610088972308", name: "transfer" }),
+      new ButtonBuilder().setCustomId("vm:claim").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538621698932921", name: "claim" })
     )
   ]
 });
