@@ -118,7 +118,7 @@ const CATEGORIES = [
   },
   {
     key: 'tickets', label: 'Tickets', d: 'ticket', e: '<:ticket:1514699959847616573>', title: 'Ticket Commands',
-    sections: [['Ticket Commands', L('ticket|ticket transcript|ticket delete|ticket add|ticket greetmsg|ticket maxtickets|ticket remove|ticket autotranscript|ticket category|ticket logging|ticket rename|ticket reopen|ticket list|ticket support|ticket support reset|ticket support remove|ticket support show|ticket support add|ticket panel|ticket type|ticket type create|ticket type delete|ticket type edit|ticket close')]]
+    sections: [['Ticket Commands', L('ticket|ticket add|ticket close|ticket delete|ticket panel|ticket remove|ticket rename|ticket reopen|ticket transcript')]]
   },
   {
     key: 'logging', label: 'Logging', d: 'logging', e: '<:logging:1514708745756872845>', title: 'Logging Commands',
