@@ -188,7 +188,7 @@ module.exports={
    return i.reply({content:"Ticket reopened.",ephemeral:true});
   }
   if(action==="delete"){
-   if(!member.permissions.has(PermissionFlagsBits.ManageChannels))return i.reply({content:"You need Manage Channels to delete this ticket.",ephemeral:true});
+   if(!manager)return i.reply({content:"Only the ticket owner or support team can delete this ticket.",ephemeral:true});
    await db.delete(recordKey(i.channelId));await i.reply({content:"Ticket will be deleted in 3 seconds.",ephemeral:true});
    setTimeout(()=>i.channel.delete("Ticket deleted").catch(()=>{}),3000);return true;
   }
