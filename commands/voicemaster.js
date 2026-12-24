@@ -140,8 +140,17 @@ module.exports = {
       config.interfaceMessageId = panelMessage?.id || null;
       await saveConfig(guild.id, config);
 
+      const setupNotice = new ContainerBuilder()
+        .setAccentColor(0x57F287)
+        .addTextDisplayComponents(
+          new TextDisplayBuilder().setContent(
+            `## Voicemaster Configured\\nCreated generator ${generator} under **〢 Fare VoiceMaster** with interface in ${interfaceChannel}.`
+          )
+        );
+
       return message.reply({
-        content: `**Voicemaster Configured:** Created generator ${generator} under **〢 Fare VoiceMaster** with interface in ${interfaceChannel}.`
+        flags: MessageFlags.IsComponentsV2,
+        components: [setupNotice]
       });
     }
 
