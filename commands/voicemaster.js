@@ -120,7 +120,7 @@ module.exports = {
           userLimit: 0
         });
         interfaceChannel = await guild.channels.create({
-          name: "voicemaster-interface",
+          name: "interface",
           type: ChannelType.GuildText,
           parent: category.id,
           topic: "VoiceMaster controls — use the buttons below while connected to your temporary voice channel."
