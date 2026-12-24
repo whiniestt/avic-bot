@@ -13,23 +13,99 @@ const error = (message, text) => message.reply({
 const success = (message, text) => message.reply({
   embeds: [new EmbedBuilder().setColor(0x57F287).setDescription(`✅ ${text}`)]
 });
-const help = (message) => message.reply({
-  embeds: [new EmbedBuilder().setColor(0xD3D3D3).setTitle("VoiceMaster")
-    .setDescription([
-      "`,voicemaster setup` — create the system",
-      "`,voicemaster add <voice channel>` — register a generator",
-      "`,voicemaster remove <voice channel>` — remove a generator",
-      "`,voicemaster config` — show configuration",
-      "`,voicemaster edit <generator> <limit|privacy|category> <value>`",
-      "`,voicemaster interface <text channel>` — post controls",
-      "`,voicemaster reset` — remove this server's configuration",
-      "`,voicemaster lock|unlock|hide|unhide|chatlock|chatunlock`",
-      "`,voicemaster limit <0-99>` — set member limit",
-      "`,voicemaster rename <name>`",
-      "`,voicemaster ban <member>` / `,permit <member>`",
-      "`,voicemaster transfer <member>` / `,claim`"
-    ].join("\n"))]
-});
+const VM_HELP_PAGES = [
+  [
+    ["add", "Add an existing voice channel as a voicemaster generator channel."],
+    ["ban", "Ban a member from your temporary voice channel."],
+    ["chatlock", "Lock chat in your temporary voice channel."],
+    ["chatunlock", "Unlock chat in your temporary voice channel."],
+    ["claim", "Claim ownership of an abandoned temporary voice channel."],
+    ["config", "Show all configured voicemaster generator channels and settings."],
+    ["edit", "Update limit, privacy, in-vc interface, or category for a voicemaster generator."]
+  ],
+  [
+    ["hide", "Hide your temporary voice channel from other members."],
+    ["interface", "Send the VoiceMaster control interface to a text channel."],
+    ["limit", "Set the user limit for your temporary voice channel."],
+    ["lock", "Lock your temporary voice channel."],
+    ["permit", "Allow a member to view and join your temporary voice channel."],
+    ["remove", "Remove an existing voice channel from the generator list."]
+  ],
+  [
+    ["rename", "Rename your temporary voice channel."],
+    ["reset", "Reset all VoiceMaster configuration for this server."],
+    ["setup", "Create the VoiceMaster category, generator, and interface channel."],
+    ["transfer", "Transfer ownership of your temporary voice channel."],
+    ["unhide", "Make your hidden temporary voice channel visible again."],
+    ["unlock", "Unlock your temporary voice channel."]
+  ]
+];
+
+const VM_PAGE_BUTTONS = {
+  first: "1533527358500503703",
+  previous: "1533532115311005817",
+  delete: "1533526007112400956",
+  next: "1533532139415408881",
+  last: "1533527377727066214"
+};
+
+const buildVmHelpPage = (page, requester, disabled = false) => {
+  const lines = VM_HELP_PAGES[page].map(([name, description]) =>
+    '> **`:voicemaster ' + name + '`**\n<:space:1458862603085545614><:whitearrow:1461875957479641201> ' + description
+  ).join("\n\n");
+
+  const container = new ContainerBuilder()
+    .setAccentColor(0x2B2D31)
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+      "### ZEON voicemaster [19]\n```yml\n<..> <required> | [..] [optional]\n```\n\n" +
+      lines + "\n\n-# Page " + (page + 1) + "/3 | Requested by " + requester
+    ))
+    .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
+    .addActionRowComponents(new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("vmhelp:first").setStyle(ButtonStyle.Secondary)
+        .setEmoji({ id: VM_PAGE_BUTTONS.first, name: "first" }).setDisabled(disabled || page === 0),
+      new ButtonBuilder().setCustomId("vmhelp:previous").setStyle(ButtonStyle.Secondary)
+        .setEmoji({ id: VM_PAGE_BUTTONS.previous, name: "previous" }).setDisabled(disabled || page === 0),
+      new ButtonBuilder().setCustomId("vmhelp:delete").setStyle(ButtonStyle.Secondary)
+        .setEmoji({ id: VM_PAGE_BUTTONS.delete, name: "delete" }).setDisabled(disabled),
+      new ButtonBuilder().setCustomId("vmhelp:next").setStyle(ButtonStyle.Secondary)
+        .setEmoji({ id: VM_PAGE_BUTTONS.next, name: "next" }).setDisabled(disabled || page === 2),
+      new ButtonBuilder().setCustomId("vmhelp:last").setStyle(ButtonStyle.Secondary)
+        .setEmoji({ id: VM_PAGE_BUTTONS.last, name: "last" }).setDisabled(disabled || page === 2)
+    ));
+
+  return { flags: MessageFlags.IsComponentsV2, components: [container] };
+};
+
+const help = async (message) => {
+  let page = 0;
+  const sent = await message.reply(buildVmHelpPage(page, message.author.username));
+  const collector = sent.createMessageComponentCollector({
+    filter: interaction => interaction.customId.startsWith("vmhelp:"),
+    time: 180000
+  });
+
+  collector.on("collect", async interaction => {
+    if (interaction.user.id !== message.author.id) {
+      return interaction.reply({ content: "This VoiceMaster help menu isn't yours.", ephemeral: true });
+    }
+    const action = interaction.customId.split(":")[1];
+    if (action === "delete") {
+      collector.stop("deleted");
+      return interaction.message.delete().catch(() => {});
+    }
+    if (action === "first") page = 0;
+    if (action === "previous") page = Math.max(0, page - 1);
+    if (action === "next") page = Math.min(2, page + 1);
+    if (action === "last") page = 2;
+    return interaction.update(buildVmHelpPage(page, message.author.username));
+  });
+
+  collector.on("end", async (collected, reason) => {
+    if (reason === "deleted" || sent.deleted) return;
+    await sent.edit(buildVmHelpPage(page, message.author.username, true)).catch(() => {});
+  });
+};
 const panel = () => {
   const descriptions = [
     "<:rename:1585544826689163336> — **[Rename](https://discord.gg/rgvaneUnDe)** your voice channel",
