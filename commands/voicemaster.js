@@ -1,6 +1,7 @@
 const {
   ChannelType, PermissionFlagsBits, EmbedBuilder,
-  ActionRowBuilder, ButtonBuilder, ButtonStyle
+  ActionRowBuilder, ButtonBuilder, ButtonStyle,
+  ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, MessageFlags
 } = require("discord.js");
 const {
   getConfig, saveConfig, isVoiceChannel, getOwnedChannel, parseId
@@ -29,29 +30,53 @@ const help = (message) => message.reply({
       "`,voicemaster transfer <member>` / `,claim`"
     ].join("\n"))]
 });
-const panel = () => ({
-  content: "## VoiceMaster Interface\n**Button Usage**\n<:rename:1585544826689163336> — **[Rename](https://discord.gg/rgvaneUnDe)** your voice channel\n<:lock:1585544851301204049> — **[Lock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unlock:1585544868493525123> — **[Unlock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:hide:1585544885803683931> — **[Hide](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unhide:1585544902845145088> — **[Unhide](https://discord.gg/rgvaneUnDe)** your voice channel\n<:limit:1585544918137315419> — **[Limit](https://discord.gg/rgvaneUnDe)** your voice channel user limit\n<:permit:1585544931458420858> — **[Permit](https://discord.gg/rgvaneUnDe)** a user\n<:ban:1585544953436835911> — **[Ban](https://discord.gg/rgvaneUnDe)** a user\n<:chatlock:1585544976828342272> — **[Lock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:chatunlock:1585544991520858243> — **[Unlock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:transfer:1585545005177511946> — **[Transfer](https://discord.gg/rgvaneUnDe)** ownership\n<:claim:1585545015432585338> — **[Claim](https://discord.gg/rgvaneUnDe)** ownership\n\n— By [Fare Development](https://discord.gg/rgvaneUnDe)",
-  components: [
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:rename").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544826689163336", name: "rename" }),
-      new ButtonBuilder().setCustomId("vm:lock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544851301204049", name: "lock" }),
-      new ButtonBuilder().setCustomId("vm:unlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544868493525123", name: "unlock" }),
-      new ButtonBuilder().setCustomId("vm:hide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544885803683931", name: "hide" }),
-      new ButtonBuilder().setCustomId("vm:unhide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544902845145088", name: "unhide" })
-    ),
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:limit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544918137315419", name: "limit" }),
-      new ButtonBuilder().setCustomId("vm:permit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544931458420858", name: "permit" }),
-      new ButtonBuilder().setCustomId("vm:ban").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544953436835911", name: "ban" }),
-      new ButtonBuilder().setCustomId("vm:chatlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544976828342272", name: "chatlock" }),
-      new ButtonBuilder().setCustomId("vm:chatunlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544991520858243", name: "chatunlock" })
-    ),
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:transfer").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585545005177511946", name: "transfer" }),
-      new ButtonBuilder().setCustomId("vm:claim").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585545015432585338", name: "claim" })
-    )
-  ]
-});
+const panel = () => {
+  const descriptions = [
+    "<:rename:1585544826689163336> — **[Rename](https://discord.gg/rgvaneUnDe)** your voice channel",
+    "<:lock:1585544851301204049> — **[Lock](https://discord.gg/rgvaneUnDe)** your voice channel",
+    "<:unlock:1585544868493525123> — **[Unlock](https://discord.gg/rgvaneUnDe)** your voice channel",
+    "<:hide:1585544885803683931> — **[Hide](https://discord.gg/rgvaneUnDe)** your voice channel",
+    "<:unhide:1585544902845145088> — **[Unhide](https://discord.gg/rgvaneUnDe)** your voice channel",
+    "<:limit:1585544918137315419> — **[Limit](https://discord.gg/rgvaneUnDe)** your voice channel user limit",
+    "<:permit:1585544931458420858> — **[Permit](https://discord.gg/rgvaneUnDe)** a user",
+    "<:ban:1585544953436835911> — **[Ban](https://discord.gg/rgvaneUnDe)** a user",
+    "<:chatlock:1585544976828342272> — **[Lock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel",
+    "<:chatunlock:1585544991520858243> — **[Unlock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel",
+    "<:transfer:1585545005177511946> — **[Transfer](https://discord.gg/rgvaneUnDe)** ownership",
+    "<:claim:1585545015432585338> — **[Claim](https://discord.gg/rgvaneUnDe)** ownership"
+  ];
+  const actions = [
+    ["rename", "1585544826689163336"], ["lock", "1585544851301204049"],
+    ["unlock", "1585544868493525123"], ["hide", "1585544885803683931"],
+    ["unhide", "1585544902845145088"], ["limit", "1585544918137315419"],
+    ["permit", "1585544931458420858"], ["ban", "1585544953436835911"],
+    ["chatlock", "1585544976828342272"], ["chatunlock", "1585544991520858243"],
+    ["transfer", "1585545005177511946"], ["claim", "1585545015432585338"]
+  ];
+  const rows = [];
+  for (let i = 0; i < actions.length; i += 5) {
+    rows.push(new ActionRowBuilder().addComponents(
+      ...actions.slice(i, i + 5).map(([name, id]) =>
+        new ButtonBuilder().setCustomId(`vm:${name}`).setStyle(ButtonStyle.Secondary).setEmoji({ id, name })
+      )
+    ));
+  }
+  const footer = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("vm:fare-footer")
+      .setLabel("— By Fare Development")
+      .setStyle(ButtonStyle.Secondary).setDisabled(true)
+  );
+  const container = new ContainerBuilder()
+    .setAccentColor(0x2B2D31)
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent("# VoiceMaster Interface"))
+    .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent("## Button Usage\n" + descriptions.join("\n")))
+    .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
+    .addActionRowComponents(...rows)
+    .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
+    .addActionRowComponents(footer);
+  return { flags: MessageFlags.IsComponentsV2, components: [container] };
+};
 
 module.exports = {
   name: "voicemaster",
