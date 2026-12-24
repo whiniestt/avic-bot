@@ -45,19 +45,31 @@ async function showHelp(m,prefix) {
   collector.on("end",(_,reason)=>{if(reason!=="deleted") sent.edit(helpPage(page,m.author.username,prefix,true)).catch(()=>{});});
 }
 async function transcript(channel) {
-  const batch=await channel.messages.fetch({limit:100});
-  const rows=[...batch.values()].sort((a,b)=>a.createdTimestamp-b.createdTimestamp).map(m=>{
-    const files=[...m.attachments.values()].map(a=>a.url).join(" ");
-    return "["+new Date(m.createdTimestamp).toISOString()+"] "+m.author.tag+": "+(m.cleanContent||"")+(files?" | Attachments: "+files:"");
+  const messages = [];
+  let before;
+  // Discord returns at most 100 messages per request; paginate up to 1,000.
+  for (let page = 0; page < 10; page++) {
+    const batch = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
+    if (!batch.size) break;
+    messages.push(...batch.values());
+    before = batch.last().id;
+    if (batch.size < 100) break;
+  }
+  const rows = messages.sort((a, b) => a.createdTimestamp - b.createdTimestamp).map(m => {
+    const files = [...m.attachments.values()].map(a => a.url).join(" ");
+    return "[" + new Date(m.createdTimestamp).toISOString() + "] " + m.author.tag + ": " + (m.cleanContent || "") + (files ? " | Attachments: " + files : "");
   });
-  return new AttachmentBuilder(Buffer.from(rows.join("\n")||"No messages.","utf8"),{name:"ticket-"+channel.id+"-transcript.txt"});
+  return new AttachmentBuilder(Buffer.from(rows.join("\n") || "No messages.", "utf8"), { name: "ticket-" + channel.id + "-transcript.txt" });
 }
 async function closeTicket(channel,actor) {
   const rec=await db.get(recordKey(channel.id));
   if(!rec || rec.status!=="open") return "This is not an open Fare ticket.";
   const member=await channel.guild.members.fetch(actor.id).catch(()=>null);
   const cfg=await config(channel.guild.id);
-  const permitted=rec.ownerId===actor.id || member?.permissions.has(PermissionFlagsBits.ManageChannels) || (cfg.supportRoleId && member?.roles.cache.has(cfg.supportRoleId));
+  const permitted = rec.ownerId === actor.id
+    || member?.permissions.has(PermissionFlagsBits.ManageChannels)
+    || member?.permissions.has(PermissionFlagsBits.ManageGuild)
+    || (cfg.supportRoleId && member?.roles.cache.has(cfg.supportRoleId));
   if(!permitted) return "Only the ticket owner or support team can close this ticket.";
   await channel.permissionOverwrites.edit(rec.ownerId,{SendMessages:false});
   if(cfg.supportRoleId) await channel.permissionOverwrites.edit(cfg.supportRoleId,{SendMessages:false}).catch(()=>{});
@@ -140,8 +152,12 @@ module.exports={
   }
   if(sub==="delete"){
    if(!manager)return error(m,"You need Manage Channels to delete a ticket.");
-   const file=await transcript(m.channel).catch(()=>null), cfg=await config(m.guild.id);
-   if(file&&cfg.logChannelId){const log=await m.guild.channels.fetch(cfg.logChannelId).catch(()=>null);if(log?.isTextBased())await log.send({content:"Ticket transcript: "+m.channel.name,files:[file]}).catch(()=>{});}
+   const file = await transcript(m.channel).catch(() => null);
+   const cfg = await config(m.guild.id);
+   if (file && cfg.logChannelId) {
+     const log = await m.guild.channels.fetch(cfg.logChannelId).catch(() => null);
+     if (log?.isTextBased()) await log.send({ content: "Ticket transcript: " + m.channel.name, files: [file] }).catch(() => {});
+   }
    await db.delete(recordKey(m.channel.id));await m.reply({embeds:[embed(GREY,"🗑️ Ticket will be deleted in 3 seconds.")]});
    return setTimeout(()=>m.channel.delete("Ticket deleted by "+m.author.tag).catch(()=>{}),3000);
   }
@@ -153,7 +169,12 @@ module.exports={
   if(action==="create")return createTicket(i);
   const rec=await db.get(recordKey(i.channelId));if(!rec)return i.reply({content:"This is not a Fare ticket.",ephemeral:true});
   if(action==="close"){const err=await closeTicket(i.channel,i.user);return i.reply({content:err||"Ticket closed.",ephemeral:true});}
-  const member=await i.guild.members.fetch(i.user.id).catch(()=>null), manager=member?.permissions.has(PermissionFlagsBits.ManageChannels)||member?.permissions.has(PermissionFlagsBits.ManageGuild)||rec.ownerId===i.user.id;
+  const member = await i.guild.members.fetch(i.user.id).catch(() => null);
+  const cfg = await config(i.guildId);
+  const manager = rec.ownerId === i.user.id
+    || member?.permissions.has(PermissionFlagsBits.ManageChannels)
+    || member?.permissions.has(PermissionFlagsBits.ManageGuild)
+    || (cfg.supportRoleId && member?.roles.cache.has(cfg.supportRoleId));
   if(!manager)return i.reply({content:"Only the ticket owner or support team can use this control.",ephemeral:true});
   if(action==="transcript")return i.reply({content:"Transcript generated.",files:[await transcript(i.channel)],ephemeral:true});
   if(action==="reopen"){
