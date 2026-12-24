@@ -3,12 +3,13 @@ const db = require("../database");
 const key = (guildId) => `voicemaster_${guildId}`;
 
 async function getConfig(guildId) {
-  return (await db.get(key(guildId))) || {
-    categoryId: null,
-    generatorIds: [],
-    interfaceChannelId: null,
-    interfaceMessageId: null,
-    channels: {}
+  const saved = (await db.get(key(guildId))) || {};
+  return {
+    categoryId: saved.categoryId || null,
+    generatorIds: Array.isArray(saved.generatorIds) ? saved.generatorIds : [],
+    interfaceChannelId: saved.interfaceChannelId || null,
+    interfaceMessageId: saved.interfaceMessageId || null,
+    channels: saved.channels && typeof saved.channels === "object" ? saved.channels : {}
   };
 }
 
