@@ -48,24 +48,20 @@ module.exports = {
         const background = await loadImage(bgBuffer);
         ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
 
-        // Darken the collage slightly while keeping the artwork visible.
         ctx.fillStyle = "rgba(5, 7, 12, 0.20)";
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-        // Soft vignette for contrast.
         const vignette = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, 150, WIDTH / 2, HEIGHT / 2, 760);
         vignette.addColorStop(0, "rgba(0,0,0,0)");
         vignette.addColorStop(1, "rgba(0,0,0,0.62)");
         ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-        // Main frosted-glass profile panel.
         glassPanel(ctx, 54, 54, 1092, 492, 30);
 
         const avatarUrl = owner.displayAvatarURL({ extension: "png", size: 512 });
         const avatar = await loadImage(avatarUrl);
 
-        // Avatar ring and image.
         ctx.save();
         ctx.shadowColor = "rgba(0,0,0,0.5)";
         ctx.shadowBlur = 28;
@@ -88,14 +84,12 @@ module.exports = {
         ctx.strokeStyle = "rgba(255,255,255,0.88)";
         ctx.stroke();
 
-        // Owner badge.
         glassPanel(ctx, 155, 422, 210, 48, 18);
         ctx.font = "bold 17px sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = "#FFFFFF";
         ctx.fillText("✦  FARE OWNER  ✦", 260, 452);
 
-        // Name and identity.
         ctx.textAlign = "left";
         ctx.fillStyle = "rgba(255,255,255,0.72)";
         ctx.font = "bold 16px sans-serif";
@@ -115,14 +109,31 @@ module.exports = {
         ctx.font = "25px sans-serif";
         ctx.fillText(`@${owner.username}`, 440, 286);
 
-        // Six compact profile widgets.
         const createdAt = new Date(owner.createdTimestamp);
         const accountAgeDays = Math.max(0, Math.floor((Date.now() - owner.createdTimestamp) / 86400000));
-        const accountAge = accountAgeDays >= 365
-            ? `${Math.floor(accountAgeDays / 365)} years, ${Math.floor((accountAgeDays % 365) / 30)} months`
-            : accountAgeDays >= 30
-                ? `${Math.floor(accountAgeDays / 30)} months, ${accountAgeDays % 30} days`
+        const years = Math.floor(accountAgeDays / 365);
+        const months = Math.floor((accountAgeDays % 365) / 30);
+        const accountAge = years > 0
+            ? `${years}y ${months}mo`
+            : months > 0
+                ? `${months}mo ${accountAgeDays % 30}d`
                 : `${accountAgeDays} days`;
+
+        const userFlags = await owner.fetchFlags().catch(() => null);
+        const badgeNames = userFlags?.toArray().map(flag => ({
+            Staff: "Discord Staff",
+            Partner: "Partner",
+            Hypesquad: "HypeSquad",
+            BugHunterLevel1: "Bug Hunter",
+            BugHunterLevel2: "Bug Hunter 2",
+            HypeSquadOnlineHouse1: "Bravery",
+            HypeSquadOnlineHouse2: "Brilliance",
+            HypeSquadOnlineHouse3: "Balance",
+            PremiumEarlySupporter: "Early Supporter",
+            VerifiedDeveloper: "Verified Developer",
+            CertifiedModerator: "Moderator"
+        }[flag] || flag)) || [];
+        const badges = badgeNames.length ? badgeNames.join(", ") : "No public badges";
 
         const widgets = [
             { x: 435, y: 330, label: "ROLE", value: "Owner & Developer" },
@@ -130,7 +141,7 @@ module.exports = {
             { x: 885, y: 330, label: "DISCORD USER ID", value: owner.id },
             { x: 435, y: 423, label: "ACCOUNT CREATED", value: createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) },
             { x: 660, y: 423, label: "ACCOUNT AGE", value: accountAge },
-            { x: 885, y: 423, label: "PROFILE TYPE", value: owner.bot ? "Bot Account" : "Discord User" }
+            { x: 885, y: 423, label: "DISCORD BADGES", value: badges }
         ];
 
         widgets.forEach((item) => {
@@ -139,13 +150,13 @@ module.exports = {
             ctx.font = "bold 11px sans-serif";
             ctx.fillText(item.label, item.x + 14, item.y + 27);
             ctx.fillStyle = "#FFFFFF";
-            ctx.font = "bold 15px sans-serif";
-            let value = item.value;
-            while (ctx.measureText(value).width > 177 && Number(ctx.font.match(/(\\d+)px/)[1]) > 11) {
-                const size = Number(ctx.font.match(/(\\d+)px/)[1]) - 1;
+            let size = 15;
+            ctx.font = `bold ${size}px sans-serif`;
+            while (ctx.measureText(item.value).width > 177 && size > 10) {
+                size -= 1;
                 ctx.font = `bold ${size}px sans-serif`;
             }
-            ctx.fillText(value, item.x + 14, item.y + 54);
+            ctx.fillText(item.value, item.x + 14, item.y + 54);
         });
 
         ctx.textAlign = "right";
