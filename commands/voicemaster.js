@@ -51,13 +51,13 @@ const VM_PAGE_BUTTONS = {
 
 const buildVmHelpPage = (page, requester, disabled = false) => {
   const lines = VM_HELP_PAGES[page].map(([name, description]) =>
-    '> **`:voicemaster ' + name + '`**\n<:space:1458862603085545614><:whitearrow:1461875957479641201> ' + description
+    '> **`:voicemaster ' + name + '`**\n<:white_arrow:1514714190231769219> ' + description
   ).join("\n\n");
 
   const container = new ContainerBuilder()
     .setAccentColor(0x2B2D31)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-      "### ZEON voicemaster [19]\n```yml\n<..> <required> | [..] [optional]\n```\n\n" +
+      "### Fare voicemaster [19]\n```yml\n<..> <required> | [..] [optional]\n```\n\n" +
       lines + "\n\n-# Page " + (page + 1) + "/3 | Requested by " + requester
     ))
     .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
