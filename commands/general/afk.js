@@ -1,5 +1,6 @@
 const {
-    EmbedBuilder,\n    ContainerBuilder,
+    EmbedBuilder,
+    ContainerBuilder,
     TextDisplayBuilder,
     SectionBuilder,
     ThumbnailBuilder,
@@ -107,14 +108,7 @@ module.exports = {
             if (interaction.customId === "afk_close") {
                 handled = true;
                 collector.stop("handled");
-                await interaction.update({
-                    embeds: [new EmbedBuilder().setColor(GREY).setAuthor({
-                        name: `${message.author.username}, Your Global AFK has been set!`,
-                        iconURL: message.author.displayAvatarURL({ extension: "png", size: 128 })
-                    })],
-                    components: [],
-                    allowedMentions: NO_MENTIONS
-                });
+                await interaction.update(panelPayload(message, "### AFK Panel Closed\\nThis panel is closed.", GREY));
                 return deleteAfter15Seconds(msg);
             }
 
@@ -130,7 +124,7 @@ module.exports = {
                 collector.stop("handled");
                 await interaction.update({
                     embeds: [new EmbedBuilder().setColor(GREY).setAuthor({
-                        name: `${message.author.username}, Your Server AFK has been set!`,
+                        name: `${message.author.username}, Your Global AFK has been set!`,
                         iconURL: message.author.displayAvatarURL({ extension: "png", size: 128 })
                     })],
                     components: [],
@@ -149,11 +143,14 @@ module.exports = {
 
                 handled = true;
                 collector.stop("handled");
-                await interaction.update(panelPayload(
-                    message,
-                    `<:Tick:1514714190500335677> **Server AFK set**\n\n<:arrow:1514699753462566953> Reason • ${reason}`,
-                    GREY
-                ));
+                await interaction.update({
+                    embeds: [new EmbedBuilder().setColor(GREY).setAuthor({
+                        name: `${message.author.username}, Your Server AFK has been set!`,
+                        iconURL: message.author.displayAvatarURL({ extension: "png", size: 128 })
+                    })],
+                    components: [],
+                    allowedMentions: NO_MENTIONS
+                });
                 return deleteAfter15Seconds(msg);
             }
         });
