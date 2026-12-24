@@ -100,20 +100,49 @@ module.exports = {
       if (config.categoryId && guild.channels.cache.has(config.categoryId)) {
         return error(message, "VoiceMaster is already set up. Use `,voicemaster config`.");
       }
+      const botMember = guild.members.me;
+      if (!botMember?.permissions.has(PermissionFlagsBits.ManageChannels) ||
+          !botMember.permissions.has(PermissionFlagsBits.SendMessages)) {
+        return error(message, "I need **Manage Channels** and **Send Messages** permissions to create the VoiceMaster setup.");
+      }
+
       const category = await guild.channels.create({
-        name: "VoiceMaster",
+        name: "〢 Fare VoiceMaster",
         type: ChannelType.GuildCategory
       });
-      const generator = await guild.channels.create({
-        name: "Join to Create",
-        type: ChannelType.GuildVoice,
-        parent: category.id,
-        userLimit: 0
-      });
+      let generator;
+      let interfaceChannel;
+      try {
+        generator = await guild.channels.create({
+          name: "Join to Create",
+          type: ChannelType.GuildVoice,
+          parent: category.id,
+          userLimit: 0
+        });
+        interfaceChannel = await guild.channels.create({
+          name: "voicemaster-interface",
+          type: ChannelType.GuildText,
+          parent: category.id,
+          topic: "VoiceMaster controls — use the buttons below while connected to your temporary voice channel."
+        });
+        await interfaceChannel.send(panel());
+      } catch (setupError) {
+        if (interfaceChannel) await interfaceChannel.delete().catch(() => {});
+        if (generator) await generator.delete().catch(() => {});
+        await category.delete().catch(() => {});
+        throw setupError;
+      }
+
       config.categoryId = category.id;
       config.generatorIds = [generator.id];
+      config.interfaceChannelId = interfaceChannel.id;
+      const panelMessage = await interfaceChannel.messages.fetch({ limit: 1 }).then(messages => messages.first()).catch(() => null);
+      config.interfaceMessageId = panelMessage?.id || null;
       await saveConfig(guild.id, config);
-      return success(message, `Setup complete. Join ${generator} to create a temporary voice channel.`);
+
+      return message.reply({
+        content: `**Voicemaster Configured:** Created generator ${generator} under **〢 Fare VoiceMaster** with interface in ${interfaceChannel}.`
+      });
     }
 
     if (sub === "add") {
