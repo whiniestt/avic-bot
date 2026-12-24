@@ -107,7 +107,10 @@ async function runSetup(m, existing) {
       if (step === 2) cfg.logChannelId = null;
       step = Math.min(3, step + 1);
     }
-    if (action === "next" && step < 3) step++;
+    if (action === "next" && step < 3) {
+      step++;
+      return i.update(setupView(step, cfg, m.author.id, m.guild));
+    }
     if (action === "next" && step === 3) {
       try {
         let category = cfg.categoryId ? await m.guild.channels.fetch(cfg.categoryId).catch(() => null) : null;
