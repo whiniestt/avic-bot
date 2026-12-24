@@ -115,26 +115,37 @@ module.exports = {
         ctx.font = "25px sans-serif";
         ctx.fillText(`@${owner.username}`, 440, 286);
 
-        // Three individual glass info widgets.
+        // Six compact profile widgets.
+        const createdAt = new Date(owner.createdTimestamp);
+        const accountAgeDays = Math.max(0, Math.floor((Date.now() - owner.createdTimestamp) / 86400000));
+        const accountAge = accountAgeDays >= 365
+            ? `${Math.floor(accountAgeDays / 365)} years, ${Math.floor((accountAgeDays % 365) / 30)} months`
+            : accountAgeDays >= 30
+                ? `${Math.floor(accountAgeDays / 30)} months, ${accountAgeDays % 30} days`
+                : `${accountAgeDays} days`;
+
         const widgets = [
-            { x: 435, label: "ROLE", value: "Owner & Developer" },
-            { x: 660, label: "PROJECT", value: "Fare" },
-            { x: 885, label: "DISCORD MEMBER SINCE", value: new Date(owner.createdTimestamp).toLocaleDateString("en-US", { month: "short", year: "numeric" }) }
+            { x: 435, y: 330, label: "ROLE", value: "Owner & Developer" },
+            { x: 660, y: 330, label: "PROJECT", value: "Fare" },
+            { x: 885, y: 330, label: "DISCORD USER ID", value: owner.id },
+            { x: 435, y: 423, label: "ACCOUNT CREATED", value: createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) },
+            { x: 660, y: 423, label: "ACCOUNT AGE", value: accountAge },
+            { x: 885, y: 423, label: "PROFILE TYPE", value: owner.bot ? "Bot Account" : "Discord User" }
         ];
 
         widgets.forEach((item) => {
-            glassPanel(ctx, item.x, 340, 205, 112, 17);
+            glassPanel(ctx, item.x, item.y, 205, 78, 15);
             ctx.fillStyle = "rgba(255,255,255,0.62)";
-            ctx.font = "bold 12px sans-serif";
-            ctx.fillText(item.label, item.x + 17, 378);
+            ctx.font = "bold 11px sans-serif";
+            ctx.fillText(item.label, item.x + 14, item.y + 27);
             ctx.fillStyle = "#FFFFFF";
-            ctx.font = "bold 17px sans-serif";
+            ctx.font = "bold 15px sans-serif";
             let value = item.value;
-            while (ctx.measureText(value).width > 171 && ctx.font !== "bold 13px sans-serif") {
-                const size = Number(ctx.font.match(/(\d+)px/)[1]) - 1;
+            while (ctx.measureText(value).width > 177 && Number(ctx.font.match(/(\\d+)px/)[1]) > 11) {
+                const size = Number(ctx.font.match(/(\\d+)px/)[1]) - 1;
                 ctx.font = `bold ${size}px sans-serif`;
             }
-            ctx.fillText(value, item.x + 17, 414);
+            ctx.fillText(value, item.x + 14, item.y + 54);
         });
 
         ctx.textAlign = "right";
