@@ -128,7 +128,8 @@ const CATEGORIES = [
     key: 'voicecommands', label: 'Voice Commands', d: 'voice', e: '<:voice:1514699954264998041>', title: 'Voice Commands',
     sections: [
       ['Voice Commands', L('voice|voice unlock|voice mute|voice unprivate|voice undeafenall|voice deafen|voice muteall|voice moveall|voice pullall|voice private|voice deafenall|voice move|voice unmute|voice kick|voice lock|voice kickall|voice unmuteall|voice pull|voice undeafen')],
-      ['VC Roles', L('vcrole|vcrole set|vcrole disable|vcrole enable|vcrole show|vcrole reset')]
+      ['VC Roles', L('vcrole|vcrole set|vcrole disable|vcrole enable|vcrole show|vcrole reset')],
+      ['VoiceMaster', L('voicemaster|voicemaster remove|voicemaster chatlock|voicemaster unhide|voicemaster reset|voicemaster unlock|voicemaster lock|voicemaster config|voicemaster limit|voicemaster interface|voicemaster permit|voicemaster ban|voicemaster claim|voicemaster edit|voicemaster transfer|voicemaster rename|voicemaster setup|voicemaster chatunlock|voicemaster add|voicemaster hide')]
     ]
   },
   {
