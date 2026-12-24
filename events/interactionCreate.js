@@ -16,6 +16,7 @@ const {
     componentsV2Payload,
     privatePayload,
     entrantsPayload,
+    entrantsPageModal,
     managePayload,
     cancelConfirmationPayload,
     claimGiveaway,
@@ -107,10 +108,23 @@ if (interaction.customId === "dm_off") {
                 return interaction.editReply(privatePayload("this giveaway is no longer claimable."));
             }
 
-            if (interaction.customId === "giveaway_entrants") {
-                const giveaway = await db.get(`giveaway_${interaction.message.id}`);
+            const entrantsAction = interaction.customId.match(/^giveaway_entrants_(back|next|delete|jump):(\d+)(?::(\d+))?$/);
+            if (entrantsAction) {
+                const [, action, giveawayId, pageValue] = entrantsAction;
+                if (action === "delete") return interaction.message.delete().catch(() => interaction.deferUpdate());
+                const giveaway = await db.get("giveaway_" + giveawayId);
                 if (!giveaway) return interaction.reply(privatePayload("This giveaway could not be found."));
-                return interaction.reply(entrantsPayload(giveaway));
+                const totalPages = Math.max(1, Math.ceil(uniqueEntrantIds(giveaway).length / 7));
+                if (action === "jump") return interaction.showModal(entrantsPageModal(giveawayId, totalPages));
+                const currentPage = Math.min(totalPages, Math.max(1, Number(pageValue) || 1));
+                const nextPage = action === "back" ? currentPage - 1 : currentPage + 1;
+                return interaction.update(await entrantsPayload(client, giveaway, nextPage));
+            }
+
+            if (interaction.customId === "giveaway_entrants") {
+                const giveaway = await db.get("giveaway_" + interaction.message.id);
+                if (!giveaway) return interaction.reply(privatePayload("This giveaway could not be found."));
+                return interaction.reply(await entrantsPayload(client, giveaway, 1));
             }
 
             if (interaction.customId === "giveaway_manage") {
@@ -313,7 +327,17 @@ if (interaction.customId === "dm_off") {
         // MODAL SUBMITS
         // =========================
 
-        if (!interaction.isModalSubmit()) return;
+        const entrantsJump = interaction.customId.match(/^giveaway_entrants_page:(\d+)$/);
+        if (entrantsJump) {
+            const giveaway = await db.get("giveaway_" + entrantsJump[1]);
+            if (!giveaway) return interaction.reply({ content: "This giveaway could not be found.", ephemeral: true });
+            const totalPages = Math.max(1, Math.ceil(uniqueEntrantIds(giveaway).length / 7));
+            const requestedPage = Number.parseInt(interaction.fields.getTextInputValue("page"), 10);
+            if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > totalPages) return interaction.reply({ content: "Enter a page from 1 to " + totalPages + ".", ephemeral: true });
+            return interaction.update(await entrantsPayload(client, giveaway, requestedPage));
+        }
+
+if (!interaction.isModalSubmit()) return;
 
               if (interaction.customId === "profile_about") {
 
