@@ -1,5 +1,5 @@
 const {
-    ContainerBuilder,
+    EmbedBuilder,\n    ContainerBuilder,
     TextDisplayBuilder,
     SectionBuilder,
     ThumbnailBuilder,
@@ -10,7 +10,7 @@ const {
 } = require("discord.js");
 const db = require(process.cwd() + "/database");
 
-const GREY = 0xD3D3D3;
+const GREY = 0x2B2D31;
 const V2 = MessageFlags.IsComponentsV2;
 const NO_MENTIONS = { parse: [], repliedUser: false };
 
@@ -107,11 +107,14 @@ module.exports = {
             if (interaction.customId === "afk_close") {
                 handled = true;
                 collector.stop("handled");
-                await interaction.update(panelPayload(
-                    message,
-                    "### AFK Panel Closed\nThis panel is closed.",
-                    GREY
-                ));
+                await interaction.update({
+                    embeds: [new EmbedBuilder().setColor(GREY).setAuthor({
+                        name: `${message.author.username}, Your Global AFK has been set!`,
+                        iconURL: message.author.displayAvatarURL({ extension: "png", size: 128 })
+                    })],
+                    components: [],
+                    allowedMentions: NO_MENTIONS
+                });
                 return deleteAfter15Seconds(msg);
             }
 
@@ -125,11 +128,14 @@ module.exports = {
 
                 handled = true;
                 collector.stop("handled");
-                await interaction.update(panelPayload(
-                    message,
-                    `<:Tick:1514714190500335677> **Global AFK set**\n\n<:arrow:1514699753462566953> Reason • ${reason}`,
-                    0x57F287
-                ));
+                await interaction.update({
+                    embeds: [new EmbedBuilder().setColor(GREY).setAuthor({
+                        name: `${message.author.username}, Your Server AFK has been set!`,
+                        iconURL: message.author.displayAvatarURL({ extension: "png", size: 128 })
+                    })],
+                    components: [],
+                    allowedMentions: NO_MENTIONS
+                });
                 return deleteAfter15Seconds(msg);
             }
 
