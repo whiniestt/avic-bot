@@ -30,25 +30,25 @@ const help = (message) => message.reply({
     ].join("\n"))]
 });
 const panel = () => ({
-  content: "## VoiceMaster Interface\n**Button Usage**\n<:rename:1555538605504602235> — **[Rename](https://discord.gg/rgvaneUnDe)** your voice channel\n<:lock:1555538617005248562> — **[Lock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unlock:1555538618624253965> — **[Unlock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:hide:1555538608419639396> — **[Hide](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unhide:1555538603436671100> — **[Reveal](https://discord.gg/rgvaneUnDe)** your voice channel\n<:limit:1555538620306296872> — **[Limit](https://discord.gg/rgvaneUnDe)** your voice channel user limit\n<:permit:1555538611338870884> — **[Permit](https://discord.gg/rgvaneUnDe)** a user\n<:ban:1555538623653351424> — **[Ban](https://discord.gg/rgvaneUnDe)** a user\n<:chatlock:1582909970536464604> — **[Lock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:chatunlock:1582909936420003950> — **[Unlock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:transfer:1555538610088972308> — **[Transfer](https://discord.gg/rgvaneUnDe)** ownership\n<:claim:1555538621698932921> — **[Claim](https://discord.gg/rgvaneUnDe)** ownership\n\n— By [Fare Development](https://discord.gg/rgvaneUnDe)",
+  content: "## VoiceMaster Interface\n**Button Usage**\n<:rename:1585544826689163336> — **[Rename](https://discord.gg/rgvaneUnDe)** your voice channel\n<:lock:1585544851301204049> — **[Lock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unlock:1585544868493525123> — **[Unlock](https://discord.gg/rgvaneUnDe)** your voice channel\n<:hide:1585544885803683931> — **[Hide](https://discord.gg/rgvaneUnDe)** your voice channel\n<:unhide:1585544902845145088> — **[Unhide](https://discord.gg/rgvaneUnDe)** your voice channel\n<:limit:1585544918137315419> — **[Limit](https://discord.gg/rgvaneUnDe)** your voice channel user limit\n<:permit:1585544931458420858> — **[Permit](https://discord.gg/rgvaneUnDe)** a user\n<:ban:1585544953436835911> — **[Ban](https://discord.gg/rgvaneUnDe)** a user\n<:chatlock:1585544976828342272> — **[Lock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:chatunlock:1585544991520858243> — **[Unlock Chat](https://discord.gg/rgvaneUnDe)** in your voice channel\n<:transfer:1585545005177511946> — **[Transfer](https://discord.gg/rgvaneUnDe)** ownership\n<:claim:1585545015432585338> — **[Claim](https://discord.gg/rgvaneUnDe)** ownership\n\n— By [Fare Development](https://discord.gg/rgvaneUnDe)",
   components: [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:rename").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538605504602235", name: "rename" }),
-      new ButtonBuilder().setCustomId("vm:lock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538617005248562", name: "lock" }),
-      new ButtonBuilder().setCustomId("vm:unlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538618624253965", name: "unlock" }),
-      new ButtonBuilder().setCustomId("vm:hide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538608419639396", name: "hide" }),
-      new ButtonBuilder().setCustomId("vm:unhide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538603436671100", name: "unhide" })
+      new ButtonBuilder().setCustomId("vm:rename").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544826689163336", name: "rename" }),
+      new ButtonBuilder().setCustomId("vm:lock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544851301204049", name: "lock" }),
+      new ButtonBuilder().setCustomId("vm:unlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544868493525123", name: "unlock" }),
+      new ButtonBuilder().setCustomId("vm:hide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544885803683931", name: "hide" }),
+      new ButtonBuilder().setCustomId("vm:unhide").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544902845145088", name: "unhide" })
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:limit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538620306296872", name: "limit" }),
-      new ButtonBuilder().setCustomId("vm:permit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538611338870884", name: "permit" }),
-      new ButtonBuilder().setCustomId("vm:ban").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538623653351424", name: "ban" }),
-      new ButtonBuilder().setCustomId("vm:chatlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1582909970536464604", name: "chatlock" }),
-      new ButtonBuilder().setCustomId("vm:chatunlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1582909936420003950", name: "chatunlock" })
+      new ButtonBuilder().setCustomId("vm:limit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544918137315419", name: "limit" }),
+      new ButtonBuilder().setCustomId("vm:permit").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544931458420858", name: "permit" }),
+      new ButtonBuilder().setCustomId("vm:ban").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544953436835911", name: "ban" }),
+      new ButtonBuilder().setCustomId("vm:chatlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544976828342272", name: "chatlock" }),
+      new ButtonBuilder().setCustomId("vm:chatunlock").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585544991520858243", name: "chatunlock" })
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("vm:transfer").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538610088972308", name: "transfer" }),
-      new ButtonBuilder().setCustomId("vm:claim").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1555538621698932921", name: "claim" })
+      new ButtonBuilder().setCustomId("vm:transfer").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585545005177511946", name: "transfer" }),
+      new ButtonBuilder().setCustomId("vm:claim").setStyle(ButtonStyle.Secondary).setEmoji({ id: "1585545015432585338", name: "claim" })
     )
   ]
 });
