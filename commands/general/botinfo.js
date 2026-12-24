@@ -212,6 +212,9 @@ module.exports = {
         });
 
         collector.on("collect", async interaction => {
+            if (interaction.user.id !== message.author.id) {
+                return interaction.reply({ content: "Only the person who requested this menu can use it.", ephemeral: true });
+            }
             const page = interaction.customId.split(":")[1];
             const validPages = ["overview", "usage", "performance", "commands", "team", "node"];
             if (!validPages.includes(page)) {
