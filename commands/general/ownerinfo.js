@@ -49,7 +49,7 @@ module.exports = {
         ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
 
         // Darken the collage slightly while keeping the artwork visible.
-        ctx.fillStyle = "rgba(5, 7, 12, 0.42)";
+        ctx.fillStyle = "rgba(5, 7, 12, 0.20)";
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
         // Soft vignette for contrast.
