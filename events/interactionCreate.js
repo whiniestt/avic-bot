@@ -111,7 +111,7 @@ if (interaction.customId === "dm_off") {
             const entrantsAction = interaction.customId.match(/^giveaway_entrants_(back|next|delete|jump):(\d+)(?::(\d+))?$/);
             if (entrantsAction) {
                 const [, action, giveawayId, pageValue] = entrantsAction;
-                if (action === "delete") return interaction.message.delete().catch(() => interaction.deferUpdate());
+                if (action === "delete") return interaction.deleteReply();
                 const giveaway = await db.get("giveaway_" + giveawayId);
                 if (!giveaway) return interaction.reply(privatePayload("This giveaway could not be found."));
                 const totalPages = Math.max(1, Math.ceil(uniqueEntrantIds(giveaway).length / 7));
@@ -326,6 +326,8 @@ if (interaction.customId === "dm_off") {
         // =========================
         // MODAL SUBMITS
         // =========================
+
+        if (!interaction.isModalSubmit()) return;
 
         const entrantsJump = interaction.customId.match(/^giveaway_entrants_page:(\d+)$/);
         if (entrantsJump) {
