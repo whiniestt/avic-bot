@@ -52,6 +52,16 @@ function createAfkNotice(message, content, color = 0xD3D3D3, user = message.auth
     };
 }
 
+function createAfkEmbed(user, authorText, description) {
+    return {
+        embeds: [new EmbedBuilder()
+            .setColor(0x2B2D31)
+            .setAuthor({ name: authorText, iconURL: user.displayAvatarURL({ extension: "png", size: 128 }) })
+            .setDescription(description)],
+        allowedMentions: { parse: [], repliedUser: false }
+    };
+}
+
 setInterval(() => {
     const mem = process.memoryUsage();
 
@@ -440,13 +450,16 @@ setInterval(updateStatus, 10 * 1000);
                 `afk_${message.author.id}`
             );
 
-            message.reply(createAfkNotice(
-                message,
-                `<:Tick:1514714190500335677> **Welcome back ${message.author} from Global AFK**\n\n` +
-                `<:arrow:1514699753462566953> You have been AFK since <t:${Math.floor(globalAfk.since / 1000)}:R>\n` +
-                `<:info:1514699288674828310> Reason • ${globalAfk.reason}\n` +
-                `<:dot:1514706694079254730> Mentions • **${globalAfk.mentions || 0}**`,
-                0x57F287
+            const mentionCount = globalAfk.mentions || 0;
+            const mentionLinks = Array.isArray(globalAfk.mentionLinks) ? globalAfk.mentionLinks : [];
+            const mentionDetails = mentionCount > 0
+                ? `\\n\\nYou were mentioned **${mentionCount}** time${mentionCount === 1 ? "" : "s"} while AFK.` +
+                  (mentionLinks.length ? `\\n\\n${mentionLinks.map((url, index) => `[${index + 1}. Jump to message](${url})`).join("\\n")}` : "")
+                : "";
+            message.reply(createAfkEmbed(
+                message.author,
+                `${message.author.username}, Welcome Back!`,
+                `You went Global AFK <t:${Math.floor(globalAfk.since / 1000)}:R> with the reason [**${globalAfk.reason}**](https://discord.gg/rgvaneUnDe).${mentionDetails}`
             ));
         }
 
@@ -464,13 +477,16 @@ setInterval(updateStatus, 10 * 1000);
                     `afk_${message.guild.id}_${message.author.id}`
                 );
 
-                message.reply(createAfkNotice(
-                    message,
-                    `<:Tick:1514714190500335677> **Welcome back ${message.author} from Server AFK**\n\n` +
-                    `<:arrow:1514699753462566953> You have been AFK since <t:${Math.floor(serverAfk.since / 1000)}:R>\n` +
-                    `<:info:1514699288674828310> Reason • ${serverAfk.reason}\n` +
-                    `<:dot:1514706694079254730> Mentions • **${serverAfk.mentions || 0}**`,
-                    0xD3D3D3
+                const mentionCount = serverAfk.mentions || 0;
+                const mentionLinks = Array.isArray(serverAfk.mentionLinks) ? serverAfk.mentionLinks : [];
+                const mentionDetails = mentionCount > 0
+                    ? `\\n\\nYou were mentioned **${mentionCount}** time${mentionCount === 1 ? "" : "s"} while AFK.` +
+                      (mentionLinks.length ? `\\n\\n${mentionLinks.map((url, index) => `[${index + 1}. Jump to message](${url})`).join("\\n")}` : "")
+                    : "";
+                message.reply(createAfkEmbed(
+                    message.author,
+                    `${message.author.username}, Welcome Back!`,
+                    `You went Server AFK <t:${Math.floor(serverAfk.since / 1000)}:R> with the reason [**${serverAfk.reason}**](https://discord.gg/rgvaneUnDe).${mentionDetails}`
                 ));
             }
         }
@@ -495,16 +511,14 @@ setInterval(updateStatus, 10 * 1000);
                 if (!data) continue;
 
                 data.mentions = (data.mentions || 0) + 1;
-
+                data.mentionLinks = Array.isArray(data.mentionLinks) ? data.mentionLinks : [];
+                data.mentionLinks.push(message.url);
+                data.mentionLinks = data.mentionLinks.slice(-5);
                 await db.set(key, data);
-
-                message.reply(createAfkNotice(
-                    message,
-                    `<:WarningIcon:1514708751385497721> **${user.username} is currently AFK**\n\n` +
-                    `<:arrow:1514699753462566953> Reason • ${data.reason}\n` +
-                    `<:timerr:1514699712681218094> Since • <t:${Math.floor(data.since / 1000)}:R>`,
-                    0xFFCC66,
-                    user
+                message.reply(createAfkEmbed(
+                    user,
+                    `${user.username} is currently AFK!`,
+                    `Reason: [**${data.reason}**](https://discord.gg/rgvaneUnDe)\\nSince: <t:${Math.floor(data.since / 1000)}:R>`
                 ));
             }
         }
