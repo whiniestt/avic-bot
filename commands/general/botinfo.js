@@ -64,7 +64,7 @@ A multipurpose Discord bot built for **moderation, security, utility, automation
 
 🟢 **Service Status:** Online
 🌐 **Servers:** \`${stats.guilds.toLocaleString()}\`
-👥 **Users:** \`${stats.users.toLocaleString()}\`
+👥 **Users:** `${stats.users.toLocaleString()}`
 📡 **Websocket:** \`${stats.ping}ms\`
 ⏱️ **Uptime:** \`${stats.uptime}\`
 
@@ -80,7 +80,7 @@ A multipurpose Discord bot built for **moderation, security, utility, automation
 A live snapshot of Fare's current reach.
 
 🌐 **Servers:** \`${stats.guilds.toLocaleString()}\`
-👥 **Users:** \``${stats.users.toLocaleString()}\`
+👥 **Users:** `${stats.users.toLocaleString()}`
 💬 **Cached Channels:** \`${stats.channels.toLocaleString()}\`
 
 **Command System**
