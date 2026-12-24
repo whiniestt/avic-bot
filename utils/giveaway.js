@@ -180,10 +180,10 @@ async function entrantsPayload(client, giveaway, page = 1) {
     const body = users.length ? users.join("\n") : "nobody has entered yet";
     const pageEmoji = { id: "1585670276744482939", name: "arrow19" };
     const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("giveaway_entrants_delete:" + giveaway.messageId).setEmoji("🗑️").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("giveaway_entrants_back:" + giveaway.messageId + ":" + currentPage).setEmoji("⬅️").setStyle(ButtonStyle.Secondary).setDisabled(currentPage <= 1),
+        new ButtonBuilder().setCustomId("giveaway_entrants_delete:" + giveaway.messageId).setEmoji({ id: "1533526007112400956", name: "delete" }).setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("giveaway_entrants_back:" + giveaway.messageId + ":" + currentPage).setEmoji({ id: "1533532115311005817", name: "previous" }).setStyle(ButtonStyle.Secondary).setDisabled(currentPage <= 1),
         new ButtonBuilder().setCustomId("giveaway_entrants_jump:" + giveaway.messageId).setEmoji(pageEmoji).setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("giveaway_entrants_next:" + giveaway.messageId + ":" + currentPage).setEmoji("➡️").setStyle(ButtonStyle.Secondary).setDisabled(currentPage >= totalPages)
+        new ButtonBuilder().setCustomId("giveaway_entrants_next:" + giveaway.messageId + ":" + currentPage).setEmoji({ id: "1533532139415408881", name: "next" }).setStyle(ButtonStyle.Secondary).setDisabled(currentPage >= totalPages)
     );
     return privatePayload("-# ⋆ entrants\n## " + (giveaway.prize || "Giveaway") + "\n" + body + "\n\n-# Page " + currentPage + "/" + totalPages + " · " + ids.length + " participants", [row]);
 }
