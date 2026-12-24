@@ -119,7 +119,7 @@ module.exports = {
                 ? `${months}mo ${accountAgeDays % 30}d`
                 : `${accountAgeDays} days`;
 
-        const userFlags = await owner.fetchFlags().catch(() => null);
+        const userFlags = owner.flags || null;
         const badgeNames = userFlags?.toArray().map(flag => ({
             Staff: "Discord Staff",
             Partner: "Partner",
