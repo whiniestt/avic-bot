@@ -131,7 +131,7 @@ module.exports = {
             ctx.font = "bold 17px sans-serif";
             let value = item.value;
             while (ctx.measureText(value).width > 171 && ctx.font !== "bold 13px sans-serif") {
-                const size = Number(ctx.font.match(/(\\d+)px/)[1]) - 1;
+                const size = Number(ctx.font.match(/(\d+)px/)[1]) - 1;
                 ctx.font = `bold ${size}px sans-serif`;
             }
             ctx.fillText(value, item.x + 17, 414);
