@@ -105,7 +105,7 @@ Current process and gateway metrics.
 
 **Gateway**
 - **Active shards:** \`${stats.shardCount}\`
-- **Shard IDs:** ${stats.shards.length ? stats.shards.map(shard => \`${shard.id}\`).join(", ") : "Unavailable"}`,
+ - **Shard IDs:** ${stats.shards.length ? stats.shards.map(shard => String(shard.id)).join(", ") : "Unavailable"}`,
 
         commands: `## Commands Overview
 Fare's command system at a glance.
