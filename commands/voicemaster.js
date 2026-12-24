@@ -6,6 +6,7 @@ const {
 const {
   getConfig, saveConfig, isVoiceChannel, getOwnedChannel, parseId
 } = require("../utils/voiceMaster");
+const db = require("../database");
 
 const error = (message, text) => message.reply({
   embeds: [new EmbedBuilder().setColor(0xED4245).setDescription(`❌ ${text}`)]
@@ -49,9 +50,9 @@ const VM_PAGE_BUTTONS = {
   last: "1533527377727066214"
 };
 
-const buildVmHelpPage = (page, requester, disabled = false) => {
+const buildVmHelpPage = (page, requester, prefix, disabled = false) => {
   const lines = VM_HELP_PAGES[page].map(([name, description]) =>
-    '> **`:voicemaster ' + name + '`**\n<:white_arrow:1514714190231769219> ' + description
+    '> **`' + prefix + 'voicemaster ' + name + '`**\n<:white_arrow:1514714190231769219> ' + description
   ).join("\n\n");
 
   const container = new ContainerBuilder()
@@ -79,7 +80,10 @@ const buildVmHelpPage = (page, requester, disabled = false) => {
 
 const help = async (message) => {
   let page = 0;
-  const sent = await message.reply(buildVmHelpPage(page, message.author.username));
+  const savedPrefixes = message.guild ? await db.get(`server_prefixes_${message.guild.id}`) : null;
+  const prefixes = Array.isArray(savedPrefixes) ? savedPrefixes.filter(p => typeof p === "string" && p.length) : [];
+  const prefix = prefixes[0] || ",";
+  const sent = await message.reply(buildVmHelpPage(page, message.author.username, prefix));
   const collector = sent.createMessageComponentCollector({
     filter: interaction => interaction.customId.startsWith("vmhelp:"),
     time: 180000
@@ -98,12 +102,12 @@ const help = async (message) => {
     if (action === "previous") page = Math.max(0, page - 1);
     if (action === "next") page = Math.min(2, page + 1);
     if (action === "last") page = 2;
-    return interaction.update(buildVmHelpPage(page, message.author.username));
+    return interaction.update(buildVmHelpPage(page, message.author.username, prefix));
   });
 
   collector.on("end", async (collected, reason) => {
     if (reason === "deleted" || sent.deleted) return;
-    await sent.edit(buildVmHelpPage(page, message.author.username, true)).catch(() => {});
+    await sent.edit(buildVmHelpPage(page, message.author.username, prefix, true)).catch(() => {});
   });
 };
 const panel = () => {
