@@ -62,11 +62,11 @@ function pageText(page, client, stats) {
         overview: `## Fare
 A multipurpose Discord bot built for **moderation, security, utility, automation and community management**.
 
-🟢 **Service Status:** Online
-🌐 **Servers:** \`${stats.guilds.toLocaleString()}\`
-👥 **Users:** \`${stats.users.toLocaleString()}\`
-📡 **Websocket:** \`${stats.ping}ms\`
-⏱️ **Uptime:** \`${stats.uptime}\`
+<:yes:1533858344341602365> **Service Status:** Online
+<:server:1514699921914331136> **Servers:** \`${stats.guilds.toLocaleString()}\`
+<:member1:1514699741282304061> **Users:** \`${stats.users.toLocaleString()}\`
+<:signal:1533480238393065575> **Websocket:** \`${stats.ping}ms\`
+<:timerr:1534699712681218094> **Uptime:** \`${stats.uptime}\`
 
 **Bot Profile**
 - **Username:** ${bot.username}
@@ -79,9 +79,9 @@ A multipurpose Discord bot built for **moderation, security, utility, automation
         usage: `## Usage & Reach
 A live snapshot of Fare's current reach.
 
-🌐 **Servers:** \`${stats.guilds.toLocaleString()}\`
-👥 **Users:** \`${stats.users.toLocaleString()}\`
-💬 **Cached Channels:** \`${stats.channels.toLocaleString()}\`
+<:server:1514699921914331136> **Servers:** \`${stats.guilds.toLocaleString()}\`
+<:member1:1514699741282304061> **Users:** \`${stats.users.toLocaleString()}\`
+<:general:1514699942181081261> **Cached Channels:** \`${stats.channels.toLocaleString()}\`
 
 **Command System**
 - **Prefix:** \`,\`
@@ -93,8 +93,8 @@ Use \`,help\` or \`/help\` to explore available commands.`,
         performance: `## Performance
 Current process and gateway metrics.
 
-🟢 **Gateway:** ${client.ws.status === 0 ? "Connected" : "Reconnecting"}
-📶 **Latency:** \`${stats.ping}ms\`
+<:yes:1533858344341602365> **Gateway:** ${client.ws.status === 0 ? "Connected" : "Reconnecting"}
+<:signal:1533480238393065575> **Latency:** \`${stats.ping}ms\`
 ⏱️ **Process Uptime:** \`${stats.uptime}\`
 
 **Memory Usage**
@@ -110,9 +110,9 @@ Current process and gateway metrics.
         commands: `## Commands Overview
 Fare's command system at a glance.
 
-⚙️ **Loaded Prefix Modules:** \`${stats.commands}\`
-⌨️ **Slash Commands:** \`${stats.slash}\`
-🧩 **Total Registered Entries:** \`${(stats.commands + stats.slash).toLocaleString()}\`
+<:settings:1533893998492516454> **Loaded Prefix Modules:** \`${stats.commands}\`
+<:slash:1514699274917511248> **Slash Commands:** \`${stats.slash}\`
+<:CodeXFolder:1514708745756872845> **Total Registered Entries:** \`${(stats.commands + stats.slash).toLocaleString()}\`
 
 **How to use**
 - Prefix commands start with \`,\`
@@ -137,12 +137,12 @@ ${owners}
         node: `## Runtime & Environment
 Technical information about Fare's runtime.
 
-🟢 **Runtime:** Node.js \`${process.version}\`
-📦 **Discord.js:** \`v${discordJsVersion}\`
-🖥️ **Platform:** \`${process.platform}\`
-🏗️ **Architecture:** \`${process.arch}\`
-⚙️ **CPU Cores:** \`${os.cpus().length}\`
-🌐 **Gateway Shards:** \`${stats.shardCount}\`
+<:yes:1533858344341602365> **Runtime:** Node.js \`${process.version}\`
+<:bot1:1514699532686852227> **Discord.js:** \`v${discordJsVersion}\`
+<:visual:1514699307754721491> **Platform:** \`${process.platform}\`
+<:CodeXFolder:1514708745756872845> **Architecture:** \`${process.arch}\`
+<:settings:1533893998492516454> **CPU Cores:** \`${os.cpus().length}\`
+<:server:1514699921914331136> **Gateway Shards:** \`${stats.shardCount}\`
 
 **Process**
 - **Process ID:** \`${process.pid}\`
