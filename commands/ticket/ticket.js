@@ -61,10 +61,10 @@ function setupView(step, cfg, userId, guild, disabled = false) {
     "Ticket category: " + (category ? category.name : "Will create automatically"),
     "Transcript log: " + (log ? "#" + log.name : "Not selected"),
     "Panel channel: " + (panel ? "#" + panel.name : "Current channel")
-  ].join("\\n");
+  ].join("\n");
   const e = new EmbedBuilder().setColor(GREY)
     .setTitle("Fare Ticket Setup")
-    .setDescription("**Step " + (step + 1) + " of 4 — " + steps[step].title + "**\\n" + steps[step].detail + "\\n\\n" + summary)
+    .setDescription("**Step " + (step + 1) + " of 4 — " + steps[step].title + "**\n" + steps[step].detail + "\n\n" + summary)
     .setFooter({ text: "Only the person who started this setup can control it." });
   const rows = [];
   if (step === 0) rows.push(new ActionRowBuilder().addComponents(
@@ -137,7 +137,7 @@ async function runSetup(m, existing) {
           components: [row]
         });
         collector.stop("completed");
-        return i.update({ embeds: [embed(0x57F287, "✅ Ticket setup completed.\\n\\nCategory: " + category.name + "\\nPanel: <#" + panelChannel.id + ">\\nSupport role: " + (cfg.supportRoleId ? "<@&" + cfg.supportRoleId + ">" : "Not set") + "\\nTranscript log: " + (cfg.logChannelId ? "<#" + cfg.logChannelId + ">" : "Not set"))], components: [] });
+        return i.update({ embeds: [embed(0x57F287, "✅ Ticket setup completed.\n\nCategory: " + category.name + "\nPanel: <#" + panelChannel.id + ">\nSupport role: " + (cfg.supportRoleId ? "<@&" + cfg.supportRoleId + ">" : "Not set") + "\nTranscript log: " + (cfg.logChannelId ? "<#" + cfg.logChannelId + ">" : "Not set"))], components: [] });
       } catch (err) {
         console.error("TICKET SETUP ERROR:", err);
         return i.reply({ content: "Setup failed: " + err.message, ephemeral: true });
