@@ -1,4 +1,4 @@
-const { ChannelType, PermissionFlagsBits, EmbedBuilder, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, MessageFlags } = require("discord.js");
+const { ChannelType, PermissionFlagsBits, EmbedBuilder, AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, RoleSelectMenuBuilder, ChannelSelectMenuBuilder, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, MessageFlags } = require("discord.js");
 const db = require("../../database");
 const GREY = 0x2B2D31;
 const PAGES = [
@@ -44,6 +44,109 @@ async function showHelp(m,prefix) {
   });
   collector.on("end",(_,reason)=>{if(reason!=="deleted") sent.edit(helpPage(page,m.author.username,prefix,true)).catch(()=>{});});
 }
+
+function setupView(step, cfg, userId, guild, disabled = false) {
+  const steps = [
+    { title: "Support role", detail: "Choose the role that can view and manage tickets. You can skip this." },
+    { title: "Ticket category", detail: "Choose the category where private ticket channels will be created." },
+    { title: "Transcript log", detail: "Choose where closed/deleted ticket transcripts should be sent. Optional." },
+    { title: "Panel channel", detail: "Choose where Fare should publish the Create Ticket panel." }
+  ];
+  const role = cfg.supportRoleId ? guild.roles.cache.get(cfg.supportRoleId) : null;
+  const category = cfg.categoryId ? guild.channels.cache.get(cfg.categoryId) : null;
+  const log = cfg.logChannelId ? guild.channels.cache.get(cfg.logChannelId) : null;
+  const panel = cfg.panelChannelId ? guild.channels.cache.get(cfg.panelChannelId) : null;
+  const summary = [
+    "Support role: " + (role ? role.name : "Not selected"),
+    "Ticket category: " + (category ? category.name : "Will create automatically"),
+    "Transcript log: " + (log ? "#" + log.name : "Not selected"),
+    "Panel channel: " + (panel ? "#" + panel.name : "Current channel")
+  ].join("\\n");
+  const e = new EmbedBuilder().setColor(GREY)
+    .setTitle("Fare Ticket Setup")
+    .setDescription("**Step " + (step + 1) + " of 4 — " + steps[step].title + "**\\n" + steps[step].detail + "\\n\\n" + summary)
+    .setFooter({ text: "Only the person who started this setup can control it." });
+  const rows = [];
+  if (step === 0) rows.push(new ActionRowBuilder().addComponents(
+    new RoleSelectMenuBuilder().setCustomId("fare_ticket_setup:role").setPlaceholder("Select support role").setMinValues(0).setMaxValues(1).setDisabled(disabled)
+  ));
+  if (step === 1) rows.push(new ActionRowBuilder().addComponents(
+    new ChannelSelectMenuBuilder().setCustomId("fare_ticket_setup:category").setPlaceholder("Select ticket category").setChannelTypes(ChannelType.GuildCategory).setMinValues(0).setMaxValues(1).setDisabled(disabled)
+  ));
+  if (step === 2) rows.push(new ActionRowBuilder().addComponents(
+    new ChannelSelectMenuBuilder().setCustomId("fare_ticket_setup:log").setPlaceholder("Select transcript log channel").setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setMinValues(0).setMaxValues(1).setDisabled(disabled)
+  ));
+  if (step === 3) rows.push(new ActionRowBuilder().addComponents(
+    new ChannelSelectMenuBuilder().setCustomId("fare_ticket_setup:panel").setPlaceholder("Select panel channel").setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setMinValues(0).setMaxValues(1).setDisabled(disabled)
+  ));
+  rows.push(new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("fare_ticket_setup:back").setLabel("Back").setStyle(ButtonStyle.Secondary).setDisabled(disabled || step === 0),
+    new ButtonBuilder().setCustomId("fare_ticket_setup:skip").setLabel("Skip").setStyle(ButtonStyle.Secondary).setDisabled(disabled || step === 1),
+    new ButtonBuilder().setCustomId("fare_ticket_setup:next").setLabel(step === 3 ? "Finish Setup" : "Next").setStyle(ButtonStyle.Primary).setDisabled(disabled)
+  ));
+  return { embeds: [e], components: rows };
+}
+async function runSetup(m, existing) {
+  const cfg = { ...existing };
+  let step = 0;
+  const sent = await m.reply(setupView(step, cfg, m.author.id, m.guild));
+  const collector = sent.createMessageComponentCollector({
+    filter: i => i.customId.startsWith("fare_ticket_setup:"),
+    time: 300000
+  });
+  collector.on("collect", async i => {
+    if (i.user.id !== m.author.id) return i.reply({ content: "This setup wizard belongs to someone else.", ephemeral: true });
+    const [ , action ] = i.customId.split(":");
+    if (action === "role") cfg.supportRoleId = i.values[0] || null;
+    if (action === "category") cfg.categoryId = i.values[0] || null;
+    if (action === "log") cfg.logChannelId = i.values[0] || null;
+    if (action === "panel") cfg.panelChannelId = i.values[0] || null;
+    if (action === "back") step = Math.max(0, step - 1);
+    if (action === "skip") {
+      if (step === 0) cfg.supportRoleId = null;
+      if (step === 2) cfg.logChannelId = null;
+      step = Math.min(3, step + 1);
+    }
+    if (action === "next" && step < 3) step++;
+    if (action === "next" && step === 3) {
+      try {
+        let category = cfg.categoryId ? await m.guild.channels.fetch(cfg.categoryId).catch(() => null) : null;
+        if (!category || category.type !== ChannelType.GuildCategory) {
+          category = await m.guild.channels.create({ name: "〢 Support Tickets", type: ChannelType.GuildCategory });
+          cfg.categoryId = category.id;
+        }
+        if (cfg.supportRoleId && !m.guild.roles.cache.has(cfg.supportRoleId)) cfg.supportRoleId = null;
+        if (cfg.logChannelId) {
+          const log = await m.guild.channels.fetch(cfg.logChannelId).catch(() => null);
+          if (!log?.isTextBased()) cfg.logChannelId = null;
+        }
+        const panelChannel = cfg.panelChannelId
+          ? await m.guild.channels.fetch(cfg.panelChannelId).catch(() => null)
+          : m.channel;
+        if (!panelChannel?.isTextBased()) throw new Error("The selected panel channel is unavailable.");
+        cfg.panelChannelId = panelChannel.id;
+        await db.set(key(m.guild.id), cfg);
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId("fare_ticket:create").setLabel("Create Ticket").setEmoji("🎫").setStyle(ButtonStyle.Primary)
+        );
+        await panelChannel.send({
+          embeds: [new EmbedBuilder().setColor(GREY).setAuthor({ name: m.guild.name + " Support", iconURL: m.guild.iconURL() || undefined }).setTitle("Create a ticket").setDescription("Press the button below to open a private support ticket. Please describe your issue clearly.")],
+          components: [row]
+        });
+        collector.stop("completed");
+        return i.update({ embeds: [embed(0x57F287, "✅ Ticket setup completed.\\n\\nCategory: " + category.name + "\\nPanel: <#" + panelChannel.id + ">\\nSupport role: " + (cfg.supportRoleId ? "<@&" + cfg.supportRoleId + ">" : "Not set") + "\\nTranscript log: " + (cfg.logChannelId ? "<#" + cfg.logChannelId + ">" : "Not set"))], components: [] });
+      } catch (err) {
+        console.error("TICKET SETUP ERROR:", err);
+        return i.reply({ content: "Setup failed: " + err.message, ephemeral: true });
+      }
+    }
+    return i.update(setupView(step, cfg, m.author.id, m.guild));
+  });
+  collector.on("end", (_, reason) => {
+    if (reason !== "completed") sent.edit(setupView(step, cfg, m.author.id, m.guild, true)).catch(() => {});
+  });
+}
+
 async function transcript(channel) {
   const messages = [];
   let before;
@@ -115,6 +218,10 @@ module.exports={
   const ticketManager = manager
     || Boolean(cfgForAccess?.supportRoleId && m.member.roles.cache.has(cfgForAccess.supportRoleId));
   if(sub==="help") return showHelp(m,prefix);
+  if(sub==="setup") {
+   if(!manager) return error(m,"You need Manage Channels or Manage Server to run ticket setup.");
+   return runSetup(m, await config(m.guild.id));
+  }
   if(sub==="panel"){
    if(!manager) return error(m,"You need Manage Channels or Manage Server to deploy a panel.");
    const cfg=await config(m.guild.id), roleId=idOf(args[1]), catId=idOf(args[2]);
