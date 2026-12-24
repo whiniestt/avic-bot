@@ -17,7 +17,7 @@ const config = async id => (await db.get(key(id))) || {categoryId:null,supportRo
 function helpPage(page, user, prefix, disabled=false) {
   const lines = PAGES[page].map(x => "> **\u0060" + prefix + "ticket " + x[0] + (x[1] ? " " + x[1] : "") + "\u0060**\n<:white_arrow:1514714190231769219> " + x[2]).join("\n\n");
   const box = new ContainerBuilder().setAccentColor(GREY)
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent("### Fare ticket [8]\n\u0060\u0060\u0060yml\n<..> <required> | [..] [optional]\n\u0060\u0060\u0060\n\n" + lines + "\n\n-# Page " + (page+1) + "/2 | Requested by " + user))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent("### Fare ticket [9]\n\u0060\u0060\u0060yml\n<..> <required> | [..] [optional]\n\u0060\u0060\u0060\n\n" + lines + "\n\n-# Page " + (page+1) + "/2 | Requested by " + user))
     .addSeparatorComponents(new SeparatorBuilder().setDivider(true))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("tickethelp:first").setStyle(ButtonStyle.Secondary).setEmoji({id:BUTTONS.first,name:"first"}).setDisabled(disabled || page===0),
