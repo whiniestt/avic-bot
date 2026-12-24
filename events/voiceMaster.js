@@ -22,7 +22,13 @@ module.exports = (client) => {
           bitrate: generator.bitrate,
           userLimit: generator.userLimit || 0,
           permissionOverwrites: [
-            { id: guild.roles.everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect] },
+            ...(generator.permissionOverwrites.cache.has(guild.roles.everyone.id)
+              ? [{
+                  id: guild.roles.everyone.id,
+                  allow: generator.permissionOverwrites.cache.get(guild.roles.everyone.id).allow.bitfield,
+                  deny: generator.permissionOverwrites.cache.get(guild.roles.everyone.id).deny.bitfield
+                }]
+              : [{ id: guild.roles.everyone.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect] }]),
             { id: member.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.Connect, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.MoveMembers] }
           ]
         });
