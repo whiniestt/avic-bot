@@ -15,9 +15,20 @@ module.exports = {
     async execute(interaction) {
         const text = interaction.options.getString("message", true);
 
-        await interaction.reply({
-            content: text,
-            allowedMentions: { parse: [] }
-        });
+        await interaction.deferReply({ ephemeral: true });
+
+        try {
+            await interaction.channel.send({
+                content: text,
+                allowedMentions: { parse: [] }
+            });
+
+            await interaction.editReply({ content: "Sent." });
+        } catch (error) {
+            console.error("Slash say command error:", error);
+            await interaction.editReply({
+                content: "I couldn't send that message here. Check my channel permissions."
+            });
+        }
     }
 };
