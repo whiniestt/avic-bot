@@ -1,5 +1,6 @@
 const { ChannelType, PermissionFlagsBits } = require("discord.js");
 const { getConfig, saveConfig, isVoiceChannel } = require("../utils/voiceMaster");
+const { buildPanel } = require("../commands/voicemaster");
 
 module.exports = (client) => {
   client.on("voiceStateUpdate", async (oldState, newState) => {
@@ -39,6 +40,13 @@ module.exports = (client) => {
           delete config.channels[created.id];
           await saveConfig(guild.id, config);
         });
+
+        // Post the same Components V2 control panel inside the new voice channel's text chat.
+        if (guild.channels.cache.has(created.id) && typeof created.send === "function") {
+          await created.send(buildPanel()).catch(error => {
+            console.error("[VOICEMASTER] Could not post panel in temporary voice channel:", error?.message || error);
+          });
+        }
       }
 
       // Delete managed temporary channels when their last member leaves.
