@@ -81,6 +81,7 @@ const panel = () => {
 module.exports = {
   name: "voicemaster",
   aliases: ["vm"],
+  buildPanel: panel,
   async execute(message, args) {
     if (!message.guild) return error(message, "This command only works in a server.");
     const sub = (args[0] || "help").toLowerCase();
