@@ -295,29 +295,29 @@ if (fs.existsSync(slashPath)) {
 // =========================
 
 client.on("interactionCreate", async interaction => {
+    if (interaction.isButton() && interaction.customId.startsWith("fare_ticket:")) {
+        try {
+            const ticketCommand = require("./commands/ticket/ticket");
+            await ticketCommand.handleInteraction(interaction);
+        } catch (error) {
+            console.error("TICKET INTERACTION ERROR:", error);
+            const reply = { content: "Something went wrong while handling this ticket action.", ephemeral: true };
+            if (interaction.deferred || interaction.replied) await interaction.followUp(reply).catch(() => {});
+            else await interaction.reply(reply).catch(() => {});
+        }
+        return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
-
-    const command = client.slashCommands.get(
-        interaction.commandName
-    );
-
+    const command = client.slashCommands.get(interaction.commandName);
     if (!command) return;
-
     try {
         await command.execute(interaction, client);
     } catch (error) {
         console.error("SLASH COMMAND ERROR:", error);
-
-        const reply = {
-            content: "❌ Something went wrong while executing this command.",
-            ephemeral: true
-        };
-
-        if (interaction.deferred || interaction.replied) {
-            await interaction.editReply(reply).catch(() => {});
-        } else {
-            await interaction.reply(reply).catch(() => {});
-        }
+        const reply = { content: "❌ Something went wrong while executing this command.", ephemeral: true };
+        if (interaction.deferred || interaction.replied) await interaction.editReply(reply).catch(() => {});
+        else await interaction.reply(reply).catch(() => {});
     }
 });
 
