@@ -1,38 +1,28 @@
 const {
     EmbedBuilder,
-    ContainerBuilder,
-    TextDisplayBuilder,
-    SectionBuilder,
-    ThumbnailBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
-    MessageFlags
 } = require("discord.js");
 const db = require(process.cwd() + "/database");
 
 const GREY = 0x2B2D31;
-const V2 = MessageFlags.IsComponentsV2;
 const NO_MENTIONS = { parse: [], repliedUser: false };
 
-function afkContainer(message, content, color = GREY, row = null) {
-    const avatar = message.author.displayAvatarURL({ extension: "png", size: 128 });
-    const container = new ContainerBuilder()
-        .setAccentColor(color)
-        .addSectionComponents(
-            new SectionBuilder()
-                .addTextDisplayComponents(new TextDisplayBuilder().setContent(content))
-                .setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar))
-        );
-
-    if (row) container.addActionRowComponents(row);
-    return container;
+function afkEmbed(message, description, color = GREY) {
+    return new EmbedBuilder()
+        .setColor(color)
+        .setAuthor({
+            name: message.author.username,
+            iconURL: message.author.displayAvatarURL({ extension: "png", size: 128 })
+        })
+        .setDescription(description);
 }
 
-function panelPayload(message, content, color = GREY, row = null) {
+function panelPayload(message, description, color = GREY, row = null) {
     return {
-        components: [afkContainer(message, content, color, row)],
-        flags: V2,
+        embeds: [afkEmbed(message, description, color)],
+        components: row ? [row] : [],
         allowedMentions: NO_MENTIONS
     };
 }
@@ -77,17 +67,9 @@ module.exports = {
                 .setStyle(ButtonStyle.Danger)
         );
 
-        const panel = afkContainer(
-            message,
-            "### <:timerr:1514699712681218094> AFK Panel\nChoose your AFK mode below.",
-            GREY,
-            row
+        const msg = await message.reply(
+            panelPayload(message, "**AFK Panel**\\nChoose your AFK mode below.", GREY, row)
         );
-        const msg = await message.reply({
-            components: [panel],
-            flags: V2,
-            allowedMentions: NO_MENTIONS
-        });
 
         let handled = false;
         const collector = msg.createMessageComponentCollector({ time: 10000 });
@@ -95,12 +77,8 @@ module.exports = {
         collector.on("collect", async interaction => {
             if (interaction.user.id !== message.author.id) {
                 return interaction.reply({
-                    components: [afkContainer(
-                        message,
-                        "<:WarningIcon:1514708751385497721> This panel isn't yours.",
-                        0xFF7F7F
-                    )],
-                    flags: V2 | MessageFlags.Ephemeral,
+                    embeds: [afkEmbed(message, "This panel isn't yours.", 0xFF7F7F)],
+                    ephemeral: true,
                     allowedMentions: NO_MENTIONS
                 });
             }
@@ -108,7 +86,7 @@ module.exports = {
             if (interaction.customId === "afk_close") {
                 handled = true;
                 collector.stop("handled");
-                await interaction.update(panelPayload(message, "### AFK Panel Closed\\nThis panel is closed.", GREY));
+                await interaction.update(panelPayload(message, "**AFK Panel Closed**\\nThis panel is closed.", GREY));
                 return deleteAfter15Seconds(msg);
             }
 
