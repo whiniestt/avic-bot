@@ -453,8 +453,8 @@ setInterval(updateStatus, 10 * 1000);
             const mentionCount = globalAfk.mentions || 0;
             const mentionLinks = Array.isArray(globalAfk.mentionLinks) ? globalAfk.mentionLinks : [];
             const mentionDetails = mentionCount > 0
-                ? `\\n\\nYou were mentioned **${mentionCount}** time${mentionCount === 1 ? "" : "s"} while AFK.` +
-                  (mentionLinks.length ? `\\n\\n${mentionLinks.map((url, index) => `[${index + 1}. Jump to message](${url})`).join("\\n")}` : "")
+                ? `\n\nYou were mentioned **${mentionCount}** time${mentionCount === 1 ? "" : "s"} while AFK.` +
+                  (mentionLinks.length ? `\n\n${mentionLinks.map((url, index) => `[${index + 1}. Jump to message](${url})`).join("\n")}` : "")
                 : "";
             message.reply(createAfkEmbed(
                 message.author,
@@ -480,8 +480,8 @@ setInterval(updateStatus, 10 * 1000);
                 const mentionCount = serverAfk.mentions || 0;
                 const mentionLinks = Array.isArray(serverAfk.mentionLinks) ? serverAfk.mentionLinks : [];
                 const mentionDetails = mentionCount > 0
-                    ? `\\n\\nYou were mentioned **${mentionCount}** time${mentionCount === 1 ? "" : "s"} while AFK.` +
-                      (mentionLinks.length ? `\\n\\n${mentionLinks.map((url, index) => `[${index + 1}. Jump to message](${url})`).join("\\n")}` : "")
+                    ? `\n\nYou were mentioned **${mentionCount}** time${mentionCount === 1 ? "" : "s"} while AFK.` +
+                      (mentionLinks.length ? `\n\n${mentionLinks.map((url, index) => `[${index + 1}. Jump to message](${url})`).join("\n")}` : "")
                     : "";
                 message.reply(createAfkEmbed(
                     message.author,
@@ -518,7 +518,7 @@ setInterval(updateStatus, 10 * 1000);
                 message.reply(createAfkEmbed(
                     user,
                     `${user.username} is currently AFK!`,
-                    `Reason: [**${data.reason}**](https://discord.gg/rgvaneUnDe)\\nSince: <t:${Math.floor(data.since / 1000)}:R>`
+                    `Reason: [**${data.reason}**](https://discord.gg/rgvaneUnDe)\nSince: <t:${Math.floor(data.since / 1000)}:R>`
                 ));
             }
         }
