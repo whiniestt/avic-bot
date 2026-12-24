@@ -68,7 +68,7 @@ module.exports = {
         );
 
         const msg = await message.reply(
-            panelPayload(message, "**AFK Panel**\\nChoose your AFK mode below.", GREY, row)
+            panelPayload(message, "**AFK Panel**\nChoose your AFK mode below.", GREY, row)
         );
 
         let handled = false;
@@ -86,7 +86,7 @@ module.exports = {
             if (interaction.customId === "afk_close") {
                 handled = true;
                 collector.stop("handled");
-                await interaction.update(panelPayload(message, "**AFK Panel Closed**\\nThis panel is closed.", GREY));
+                await interaction.update(panelPayload(message, "**AFK Panel Closed**\nThis panel is closed.", GREY));
                 return deleteAfter15Seconds(msg);
             }
 
