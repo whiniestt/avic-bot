@@ -111,8 +111,12 @@ module.exports = {
     }
 
     if (sub === "reset") {
+      for (const channelId of Object.keys(config.channels || {})) {
+        const temporary = guild.channels.cache.get(channelId);
+        if (temporary) await temporary.delete("VoiceMaster configuration reset").catch(() => {});
+      }
       await saveConfig(guild.id, { categoryId: null, generatorIds: [], interfaceChannelId: null, interfaceMessageId: null, channels: {} });
-      return success(message, "VoiceMaster configuration reset. Existing voice channels were left untouched.");
+      return success(message, "VoiceMaster configuration reset and managed temporary channels removed. Generator channels and the category were left in place.");
     }
 
     if (sub === "edit") {
@@ -202,7 +206,7 @@ module.exports = {
       if (!target) return error(message, "Mention a server member or provide their user ID.");
       if (target.id === member.id || target.user.bot) return error(message, "That member cannot be selected.");
       if (sub === "ban") {
-        await channel.permissionOverwrites.edit(target, { Connect: false, ViewChannel: true });
+        await channel.permissionOverwrites.edit(target, { Connect: false, ViewChannel: false });
         if (target.voice.channelId === channel.id) await target.voice.disconnect().catch(() => {});
         recordBan(config, channel.id, target.id, true);
       } else {
