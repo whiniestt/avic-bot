@@ -111,7 +111,7 @@ if (interaction.customId === "dm_off") {
             const entrantsAction = interaction.customId.match(/^giveaway_entrants_(back|next|delete|jump):(\d+)(?::(\d+))?$/);
             if (entrantsAction) {
                 const [, action, giveawayId, pageValue] = entrantsAction;
-                if (action === "delete") return interaction.deleteReply();
+                if (action === "delete") return interaction.update({ components: [], flags: MessageFlags.IsComponentsV2 });
                 const giveaway = await db.get("giveaway_" + giveawayId);
                 if (!giveaway) return interaction.reply(privatePayload("This giveaway could not be found."));
                 const totalPages = Math.max(1, Math.ceil(uniqueEntrantIds(giveaway).length / 7));
@@ -335,7 +335,7 @@ if (interaction.customId === "dm_off") {
             if (!giveaway) return interaction.reply({ content: "This giveaway could not be found.", ephemeral: true });
             const totalPages = Math.max(1, Math.ceil(uniqueEntrantIds(giveaway).length / 7));
             const requestedPage = Number.parseInt(interaction.fields.getTextInputValue("page"), 10);
-            if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > totalPages) return interaction.reply({ content: "Enter a page from 1 to " + totalPages + ".", ephemeral: true });
+            if (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > totalPages) return interaction.reply(privatePayload("<a:spider_cross:1514728338701287640> Enter a page from 1 to " + totalPages + "."));
             return interaction.update(await entrantsPayload(client, giveaway, requestedPage));
         }
 
