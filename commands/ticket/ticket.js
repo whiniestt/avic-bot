@@ -109,7 +109,11 @@ module.exports={
   const prefixList=await db.get("server_prefixes_"+m.guild.id);
   const prefix=Array.isArray(prefixList)&&prefixList[0]||",";
   const sub=(args[0]||"help").toLowerCase(), rec=await db.get(recordKey(m.channel.id));
-  const manager=m.member.permissions.has(PermissionFlagsBits.ManageChannels)||m.member.permissions.has(PermissionFlagsBits.ManageGuild);
+  const manager = m.member.permissions.has(PermissionFlagsBits.ManageChannels)
+    || m.member.permissions.has(PermissionFlagsBits.ManageGuild);
+  const cfgForAccess = rec ? await config(m.guild.id) : null;
+  const ticketManager = manager
+    || Boolean(cfgForAccess?.supportRoleId && m.member.roles.cache.has(cfgForAccess.supportRoleId));
   if(sub==="help") return showHelp(m,prefix);
   if(sub==="panel"){
    if(!manager) return error(m,"You need Manage Channels or Manage Server to deploy a panel.");
@@ -124,7 +128,7 @@ module.exports={
   }
   if(["add","remove","close","delete","rename","reopen","transcript"].includes(sub)&&!rec) return error(m,"Use this command inside a Fare ticket channel.");
   if(sub==="add"||sub==="remove"){
-   if(!manager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can manage access.");
+   if(!ticketManager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can manage access.");
    const id=idOf(args[1]); if(!id)return error(m,"Usage: "+prefix+"ticket "+sub+" <user|role>");
    const role=m.guild.roles.cache.get(id), member=await m.guild.members.fetch(id).catch(()=>null), target=role||member;
    if(!target)return error(m,"Provide a valid member or role.");
@@ -134,7 +138,7 @@ module.exports={
   }
   if(sub==="close"){const err=await closeTicket(m.channel,m.author);return err?error(m,err):success(m,"Ticket closed.");}
   if(sub==="reopen"){
-   if(!manager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can reopen this ticket.");
+   if(!ticketManager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can reopen this ticket.");
    if(rec.status!=="closed")return error(m,"This ticket is already open.");
    await m.channel.permissionOverwrites.edit(rec.ownerId,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true});
    const cfg=await config(m.guild.id);if(cfg.supportRoleId)await m.channel.permissionOverwrites.edit(cfg.supportRoleId,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true}).catch(()=>{});
@@ -142,16 +146,16 @@ module.exports={
    return success(m,"Ticket reopened.");
   }
   if(sub==="rename"){
-   if(!manager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can rename this ticket.");
+   if(!ticketManager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can rename this ticket.");
    const name=args.slice(1).join("-").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,90);if(!name)return error(m,"Usage: "+prefix+"ticket rename <name>");
    await m.channel.setName(name);return success(m,"Ticket renamed to "+name+".");
   }
   if(sub==="transcript"){
-   if(!manager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can generate transcripts.");
+   if(!ticketManager&&rec.ownerId!==m.author.id)return error(m,"Only the ticket owner or support team can generate transcripts.");
    return m.reply({embeds:[embed(GREY,"📄 Ticket transcript generated.")],files:[await transcript(m.channel)]});
   }
   if(sub==="delete"){
-   if(!manager)return error(m,"You need Manage Channels to delete a ticket.");
+   if(!ticketManager)return error(m,"Only the ticket owner or support team can delete this ticket.");
    const file = await transcript(m.channel).catch(() => null);
    const cfg = await config(m.guild.id);
    if (file && cfg.logChannelId) {
