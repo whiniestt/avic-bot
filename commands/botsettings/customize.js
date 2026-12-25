@@ -409,9 +409,9 @@ async function promptForReset(interaction, client, menuProfile) {
   };
 
   const emptyNameplate = {
-    display_name_font_id: 0,
-    display_name_effect_id: 0,
-    display_name_colors: []
+    display_name_font_id: null,
+    display_name_effect_id: null,
+    display_name_colors: null
   };
 
   collector.on('collect', async selection => {
