@@ -22,7 +22,7 @@ const {
 } = require('discord.js');
 const dns = require('node:dns/promises');
 const net = require('node:net');
-const { hasPremium } = require('../../utils/entitlements');
+const { hasPremium, isBotOwner } = require('../../utils/entitlements');
 
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -362,7 +362,7 @@ function getServerBotBannerUrl(botMember, client) {
     client.user.bannerURL({ extension: 'png', size: 1024 }) || null;
 }
 
-function buildResetSelect(customId) {
+function buildResetSelect(customId, allowGlobalReset = false) {
   return new StringSelectMenuBuilder()
     .setCustomId(customId)
     .setPlaceholder('Choose what to reset')
@@ -372,22 +372,23 @@ function buildResetSelect(customId) {
       new StringSelectMenuOptionBuilder().setLabel('Banner').setValue('banner'),
       new StringSelectMenuOptionBuilder().setLabel('Nickname').setValue('nick'),
       new StringSelectMenuOptionBuilder().setLabel('All').setValue('all'),
-      new StringSelectMenuOptionBuilder().setLabel('Nameplate').setValue('nameplate')
+      new StringSelectMenuOptionBuilder().setLabel('Nameplate').setValue('nameplate'),
+      ...(allowGlobalReset ? [new StringSelectMenuOptionBuilder().setLabel('All servers').setDescription('Reset Fare’s profile in every server').setValue('all_servers')] : [])
     );
 }
 
-function resetPromptContainer(selectCustomId) {
+function resetPromptContainer(selectCustomId, allowGlobalReset = false) {
   return new ContainerBuilder()
     .setAccentColor(0xD3D3D3)
     .addTextDisplayComponents(text('## What do you want to reset?'))
-    .addActionRowComponents(new ActionRowBuilder().addComponents(buildResetSelect(selectCustomId)));
+    .addActionRowComponents(new ActionRowBuilder().addComponents(buildResetSelect(selectCustomId, allowGlobalReset)));
 }
 
 async function promptForReset(interaction, client, menuProfile) {
   const selectCustomId = `fare_customize_reset:${interaction.id}`;
 
   await interaction.reply({
-    components: [resetPromptContainer(selectCustomId)],
+    components: [resetPromptContainer(selectCustomId, isBotOwner(interaction.user.id))],
     flags: V2 | MessageFlags.Ephemeral,
     allowedMentions: NO_PINGS
   });
@@ -416,6 +417,52 @@ async function promptForReset(interaction, client, menuProfile) {
 
   collector.on('collect', async selection => {
     const target = selection.values[0];
+    if (target === 'all_servers') {
+      if (!isBotOwner(selection.user.id)) {
+        return selection.reply(componentMessage(errorText('Only the configured Fare bot owner can reset its profile across every server.'), 0xED4245, true));
+      }
+
+      const confirmId = `fare_customize_global_reset:${selection.id}`;
+      await selection.reply({
+        components: [new ContainerBuilder().setAccentColor(0xD3D3D3)
+          .addTextDisplayComponents(text('## <:WarningIcon:1514708751385497721> Reset Fare everywhere?\\nThis clears Fare’s **avatar, banner, nickname, bio and nameplate** in every server it is currently in. This cannot be undone.'))
+          .addActionRowComponents(new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId(`${confirmId}:confirm`).setLabel('Reset everywhere').setStyle(ButtonStyle.Danger),
+            new ButtonBuilder().setCustomId(`${confirmId}:cancel`).setLabel('Cancel').setStyle(ButtonStyle.Secondary)
+          ))],
+        flags: V2 | MessageFlags.Ephemeral,
+        allowedMentions: NO_PINGS
+      });
+      const confirmation = await selection.fetchReply();
+      const confirmCollector = confirmation.createMessageComponentCollector({
+        time: 60_000,
+        max: 1,
+        filter: component => component.customId.startsWith(confirmId) && component.user.id === selection.user.id
+      });
+      confirmCollector.on('collect', async choice => {
+        if (choice.customId.endsWith(':cancel')) {
+          return choice.update({ components: [new ContainerBuilder().setAccentColor(0xD3D3D3).addTextDisplayComponents(text('Reset cancelled.'))], flags: V2 });
+        }
+        await choice.update({ components: [new ContainerBuilder().setAccentColor(0xD3D3D3).addTextDisplayComponents(text('Resetting Fare’s server profiles…'))], flags: V2 });
+        const resetBody = { bio: null, avatar: null, banner: null, nick: null, display_name_font_id: 0, display_name_effect_id: 0, display_name_colors: [] };
+        let succeeded = 0;
+        let failed = 0;
+        for (const guild of client.guilds.cache.values()) {
+          try {
+            await updateServerProfile(client, guild.id, resetBody);
+            succeeded++;
+          } catch (error) {
+            failed++;
+            console.error(`GLOBAL SERVER PROFILE RESET FAILED (${guild.id}):`, error?.rawError || error);
+          }
+        }
+        await confirmation.edit({
+          components: [new ContainerBuilder().setAccentColor(0xD3D3D3).addTextDisplayComponents(text(`<:Tick:1514714190500335677> **Global reset finished**\\nReset in **${succeeded}** server(s).${failed ? `\\n<:WarningIcon:1514708751385497721> Failed in **${failed}** server(s).` : ''}`))],
+          flags: V2
+        }).catch(() => {});
+      });
+      return;
+    }
     if (!Object.hasOwn(labels, target) && target !== 'all') {
       return selection.reply(componentMessage('That reset option is no longer available.', 0xED4245, true));
     }
