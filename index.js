@@ -438,7 +438,7 @@ setInterval(updateStatus, 10 * 1000);
         if (message.author.bot) return;
 
         // Owner-only global server-profile reset, available only in DMs.
-        const resetAllMatch = message.content.trim().match(/^customize\\s+resetall(?:\\s+(confirm|cancel))?$/i);
+        const resetAllMatch = message.content.trim().match(/^customize\s+resetall(?:\s+(confirm|cancel))?$/i);
         if (resetAllMatch) {
             if (!isBotOwner(message.author.id)) {
                 return message.reply("Only the configured Fare bot owner can use this command.");
