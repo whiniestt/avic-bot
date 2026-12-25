@@ -11,7 +11,7 @@ const {
     MessageFlags
 } = require("discord.js");
 const { version: discordJsVersion } = require("discord.js");
-const { OWNER_IDS } = require("../../utils/entitlements");
+const { OWNER_ID } = require("../../utils/entitlements");
 
 const GREY = 0x2B2D31;
 const INVITE_URL = "https://discord.com/oauth2/authorize?client_id=1514506916993306744&permissions=8&scope=bot%20applications.commands";
@@ -56,7 +56,7 @@ function getStats(client) {
 function pageText(page, client, stats) {
     const bot = client.user;
     const botCreated = Math.floor(bot.createdTimestamp / 1000);
-    const owners = OWNER_IDS.map(id => `<@${id}>`).join(" · ");
+    const ownerName = "hatecoded";
 
     const pages = {
         overview: `## Fare
@@ -95,7 +95,7 @@ Current process and gateway metrics.
 
 <:yes:1533858344341602365> **Gateway:** ${client.ws.status === 0 ? "Connected" : "Reconnecting"}
 <:signal:1533480238393065575> **Latency:** \`${stats.ping}ms\`
-⏱️ **Process Uptime:** \`${stats.uptime}\`
+<:timerr:1534699712681218094> **Process Uptime:** \`${stats.uptime}\`
 
 **Memory Usage**
 - **RSS:** \`${mb(stats.memory.rss)} MB\`
@@ -121,18 +121,18 @@ Fare's command system at a glance.
 
 *Counts represent unique loaded command modules, not aliases.*`,
 
-        team: `## The Team
-The people behind Fare.
+        team: `## <:admin:1514699907103985664> Meet the Fare Team
+The person behind Fare.
 
-**Owners & Developers**
-${owners}
+---
 
-**Project**
-- **Name:** Fare
-- **Application:** \`${bot.id}\`
-- **Support:** Join the support server for help, suggestions and updates.
+**${ownerName}**
+<:crown:1514699539657920592> OWNER & Lead Developer
+The mind behind Fare. Building and maintaining the bot, developing its features, and shaping the project through continuous improvements.
 
-*Team information reflects the bot's configured owner list.*`,
+---
+
+-# Fare · Bot Development & Community`,
 
         node: `## Runtime & Environment
 Technical information about Fare's runtime.
@@ -180,7 +180,8 @@ function makeComponents(page, client, stats, requester) {
     const tab = (id, label, active) => new ButtonBuilder()
         .setCustomId(`fare_botinfo:${id}`)
         .setLabel(label)
-        .setStyle(active ? ButtonStyle.Primary : ButtonStyle.Secondary);
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(active);
 
     const rowOne = new ActionRowBuilder().addComponents(
         tab("overview", "Overview", page === "overview"),
