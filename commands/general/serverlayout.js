@@ -67,7 +67,7 @@ const LAYOUT = [
 
 module.exports = {
     name: "serverlayout",
-    aliases: ["layoutreset", "cloneserverlayout"],
+    aliases: ["layoutreset", "cloneserverlayout", "servertemplate"],
     description: "Rebuild the server channels to match the CodeNet layout reference.",
     async execute(message, args, client) {
         if (!message.guild) return message.reply("This command can only be used in a server.");
@@ -132,7 +132,11 @@ module.exports = {
             });
 
             try {
-                const currentChannels = [...guild.channels.cache.values()];
+                const currentChannels = [...guild.channels.cache.values()].sort((a, b) => {
+                    const aCategory = a.type === ChannelType.GuildCategory ? 1 : 0;
+                    const bCategory = b.type === ChannelType.GuildCategory ? 1 : 0;
+                    return aCategory - bCategory;
+                });
                 for (const channel of currentChannels) {
                     await channel.delete("Owner-confirmed server layout rebuild");
                 }
