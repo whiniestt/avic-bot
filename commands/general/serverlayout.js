@@ -1,0 +1,177 @@
+const {
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ChannelType,
+    EmbedBuilder,
+    PermissionFlagsBits
+} = require("discord.js");
+const { isBotOwner } = require("../../utils/entitlements");
+
+const LAYOUT = [
+    {
+        name: "Startup #Goods",
+        channels: [
+            ["info", "text"],
+            ["announcement", "text"],
+            ["welcome", "text"],
+            ["status", "text"],
+            ["giveaways", "text"],
+            ["vanity・saves", "text"],
+            ["slugyzeon", "text"],
+            ["mythos", "text"]
+        ]
+    },
+    {
+        name: "CodeNet Development",
+        channels: [["custom-bots", "text"]]
+    },
+    {
+        name: "Lounge",
+        channels: [
+            ["general", "text"],
+            ["commands", "text"],
+            ["media", "text"],
+            ["off-topic", "text"],
+            ["votes", "text"],
+            ["feedback", "text"]
+        ]
+    },
+    {
+        name: "Support Desk",
+        channels: [
+            ["suggestions", "text"],
+            ["setups", "text"],
+            ["reports", "text"],
+            ["tickets", "text"]
+        ]
+    },
+    {
+        name: "Voice Channels",
+        channels: [
+            ["Music !", "voice"],
+            ["General VC", "voice"],
+            ["General VC 2", "voice"],
+            ["General VC 3", "voice"],
+            ["AFK / DND", "voice"]
+        ]
+    },
+    {
+        name: "VoiceMaster Category",
+        channels: [
+            ["interface", "text"],
+            ["Join to Create", "voice"]
+        ]
+    }
+];
+
+module.exports = {
+    name: "serverlayout",
+    aliases: ["layoutreset", "cloneserverlayout"],
+    description: "Rebuild the server channels to match the CodeNet layout reference.",
+    async execute(message, args, client) {
+        if (!message.guild) return message.reply("This command can only be used in a server.");
+        if (!isBotOwner(message.author.id)) {
+            return message.reply("Only the bot owner can run this command.");
+        }
+
+        const guild = message.guild;
+        const me = guild.members.me || await guild.members.fetchMe();
+        if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) {
+            return message.reply("I need the **Manage Channels** permission to rebuild this layout.");
+        }
+
+        const totalChannels = guild.channels.cache.size;
+        const totalToCreate = LAYOUT.reduce((sum, category) => sum + 1 + category.channels.length, 0);
+        const dmEmbed = new EmbedBuilder()
+            .setColor(0x2B2D31)
+            .setTitle("Fare • Server layout rebuild")
+            .setDescription(
+                `You requested to replace the channel structure in **${guild.name}** with the screenshot layout.\n\n` +
+                `**This will permanently delete all ${totalChannels} existing channels and categories**, including ticket channels and their message history.\n\n` +
+                `Roles, members, server settings and emojis will remain. Existing channel permissions and category overwrites will not be preserved.\n\n` +
+                `Fare will then create **${LAYOUT.length} categories** and **${totalToCreate - LAYOUT.length} channels**.\n\n` +
+                "**Nothing happens until you press Confirm below.**"
+            );
+
+        const row = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId(`fare_layout_confirm:${guild.id}:${message.author.id}`)
+                .setLabel("Delete channels & rebuild")
+                .setStyle(ButtonStyle.Danger),
+            new ButtonBuilder()
+                .setCustomId(`fare_layout_cancel:${guild.id}:${message.author.id}`)
+                .setLabel("Cancel")
+                .setStyle(ButtonStyle.Secondary)
+        );
+
+        let dm;
+        try {
+            dm = await message.author.send({ embeds: [dmEmbed], components: [row] });
+        } catch {
+            return message.reply("I couldn't DM you the confirmation. Enable DMs from server members, then run the command again.");
+        }
+
+        await message.reply("I've sent you a confirmation in DMs. The server has not been changed.");
+
+        const collector = dm.createMessageComponentCollector({ time: 60_000, max: 1 });
+        collector.on("collect", async interaction => {
+            if (interaction.user.id !== message.author.id) {
+                return interaction.reply({ content: "This confirmation belongs to the command requester.", ephemeral: true });
+            }
+
+            if (interaction.customId.startsWith("fare_layout_cancel:")) {
+                await interaction.update({ content: "Cancelled. No channels were changed.", embeds: [], components: [] });
+                return;
+            }
+
+            await interaction.update({
+                content: "Confirmed. Rebuilding the server channel structure now…",
+                embeds: [],
+                components: []
+            });
+
+            try {
+                const currentChannels = [...guild.channels.cache.values()];
+                for (const channel of currentChannels) {
+                    await channel.delete("Owner-confirmed server layout rebuild");
+                }
+
+                const created = [];
+                for (const categoryData of LAYOUT) {
+                    const category = await guild.channels.create({
+                        name: categoryData.name,
+                        type: ChannelType.GuildCategory,
+                        reason: "Recreate requested screenshot channel layout"
+                    });
+                    created.push(category);
+
+                    for (const [name, kind] of categoryData.channels) {
+                        const channel = await guild.channels.create({
+                            name,
+                            type: kind === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
+                            parent: category.id,
+                            reason: "Recreate requested screenshot channel layout"
+                        });
+                        created.push(channel);
+                    }
+                }
+
+                await message.author.send(
+                    `<:Tick:1514714190500335677> **Layout rebuild complete** in **${guild.name}**. Created ${LAYOUT.length} categories and ${created.length - LAYOUT.length} channels. Review channel permissions and reconnect any ticket/VoiceMaster configuration.`
+                );
+            } catch (error) {
+                console.error("[SERVERLAYOUT] Rebuild failed:", error);
+                await message.author.send(
+                    `<:WarningIcon:1514708751385497721> The rebuild stopped partway through: ${String(error.message || error).slice(0, 900)}. Some channels may already have been deleted or recreated. Check Fare's Manage Channels permission and the server channel list.`
+                ).catch(() => {});
+            }
+        });
+
+        collector.on("end", async collected => {
+            if (!collected.size) {
+                await dm.edit({ content: "Confirmation expired. No channels were changed.", embeds: [], components: [] }).catch(() => {});
+            }
+        });
+    }
+};
