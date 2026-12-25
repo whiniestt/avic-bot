@@ -32,7 +32,7 @@ const fs = require("fs");
 const path = require("path");
 
 const db = require("./database");
-const { hasNoPrefix } = require("./utils/entitlements");
+const { hasNoPrefix, isBotOwner } = require("./utils/entitlements");
 const { forwardDmReply } = require("./utils/dmReplyRelay");
 
 function createAfkNotice(message, content, color = 0xD3D3D3, user = message.author) {
@@ -270,6 +270,7 @@ http.createServer((req, res) => {
 client.commands = new Collection();
 client.queues = new Map();
 const cooldowns = new Collection();
+const pendingCustomizeResetAll = new Map();
 
 // =========================
 // SLASH COMMAND LOADER
@@ -435,6 +436,57 @@ setInterval(updateStatus, 10 * 1000);
 
     client.on("messageCreate", async (message) => {
         if (message.author.bot) return;
+
+        // Owner-only global server-profile reset, available only in DMs.
+        const resetAllMatch = message.content.trim().match(/^customize\\s+resetall(?:\\s+(confirm|cancel))?$/i);
+        if (resetAllMatch) {
+            if (!isBotOwner(message.author.id)) {
+                return message.reply("Only the configured Fare bot owner can use this command.");
+            }
+            if (message.guild) {
+                return message.reply("DM Fare with `customize resetall` to use this command.");
+            }
+
+            const action = (resetAllMatch[1] || "").toLowerCase();
+            const pending = pendingCustomizeResetAll.get(message.author.id);
+            if (action === "cancel") {
+                pendingCustomizeResetAll.delete(message.author.id);
+                return message.reply("Global reset cancelled.");
+            }
+            if (action !== "confirm") {
+                pendingCustomizeResetAll.set(message.author.id, Date.now() + 60_000);
+                return message.reply("This will reset Fare’s **server avatar, banner, nickname, bio and nameplate** in every server it is currently in.\n\nTo confirm within 60 seconds, send `customize resetall confirm`. To cancel, send `customize resetall cancel`.");
+            }
+            if (!pending || pending < Date.now()) {
+                pendingCustomizeResetAll.delete(message.author.id);
+                return message.reply("No active reset confirmation. Send `customize resetall` first.");
+            }
+
+            pendingCustomizeResetAll.delete(message.author.id);
+            await message.reply("Starting the global server-profile reset…");
+            const resetBody = {
+                bio: null,
+                avatar: null,
+                banner: null,
+                nick: null,
+                display_name_font_id: 0,
+                display_name_effect_id: 0,
+                display_name_colors: []
+            };
+            let succeeded = 0;
+            let failed = 0;
+            for (const guild of client.guilds.cache.values()) {
+                try {
+                    await client.rest.patch(`/guilds/${guild.id}/members/@me`, { body: resetBody });
+                    succeeded++;
+                } catch (error) {
+                    failed++;
+                    console.error(`GLOBAL SERVER PROFILE RESET FAILED (${guild.id}):`, error?.rawError || error);
+                }
+            }
+            return message.reply(`Global reset finished. Reset: **${succeeded}** server(s). Failed: **${failed}** server(s).`);
+        }
+
         if (!message.guild && await forwardDmReply(client, message)) return;
 
         // =========================
