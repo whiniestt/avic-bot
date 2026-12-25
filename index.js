@@ -469,19 +469,25 @@ setInterval(updateStatus, 10 * 1000);
                 avatar: null,
                 banner: null,
                 nick: null,
-                display_name_font_id: 0,
-                display_name_effect_id: 0,
-                display_name_colors: []
+                display_name_font_id: null,
+                display_name_effect_id: null,
+                display_name_colors: null
             };
             let succeeded = 0;
             let failed = 0;
-            for (const guild of client.guilds.cache.values()) {
+            const guilds = [...client.guilds.cache.values()];
+            for (let index = 0; index < guilds.length; index++) {
+                const guild = guilds[index];
                 try {
                     await client.rest.patch(`/guilds/${guild.id}/members/@me`, { body: resetBody });
                     succeeded++;
                 } catch (error) {
-                    failed++;
                     console.error(`GLOBAL SERVER PROFILE RESET FAILED (${guild.id}):`, error?.rawError || error);
+                    if (index === 0) {
+                        failed = guilds.length;
+                        break;
+                    }
+                    failed++;
                 }
             }
             return message.reply(`Global reset finished. Reset: **${succeeded}** server(s). Failed: **${failed}** server(s).`);
