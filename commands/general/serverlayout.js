@@ -10,14 +10,14 @@ const { isBotOwner } = require("../../utils/entitlements");
 
 const LAYOUT = [
     {
-        name: "Startup #Goods",
+        name: "StartUp #Goods",
         channels: [
             ["info", "text"],
             ["announcement", "text"],
             ["welcome", "text"],
             ["status", "text"],
             ["giveaways", "text"],
-            ["vanity・saves", "text"],
+            ["vanity • saves", "text"],
             ["slugyzeon", "text"],
             ["mythos", "text"]
         ]
