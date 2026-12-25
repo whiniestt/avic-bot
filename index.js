@@ -474,23 +474,37 @@ setInterval(updateStatus, 10 * 1000);
                 display_name_colors: null
             };
             let succeeded = 0;
-            let failed = 0;
+            const failedGuilds = [];
             const guilds = [...client.guilds.cache.values()];
-            for (let index = 0; index < guilds.length; index++) {
-                const guild = guilds[index];
+            for (const guild of guilds) {
                 try {
                     await client.rest.patch(`/guilds/${guild.id}/members/@me`, { body: resetBody });
                     succeeded++;
                 } catch (error) {
-                    console.error(`GLOBAL SERVER PROFILE RESET FAILED (${guild.id}):`, error?.rawError || error);
-                    if (index === 0) {
-                        failed = guilds.length;
-                        break;
-                    }
-                    failed++;
+                    failedGuilds.push(guild.name || guild.id);
+                    console.error(`GLOBAL SERVER PROFILE RESET FAILED (${guild.name} | ${guild.id}):`, error?.rawError || error);
                 }
             }
-            return message.reply(`Global reset finished. Reset: **${succeeded}** server(s). Failed: **${failed}** server(s).`);
+
+            const failedSummary = failedGuilds.length
+                ? `\\n\\n**Failed servers ( ${failedGuilds.length} ):**\\n${failedGuilds.map(name => `• ${name}`).join("\\n")}`
+                : "";
+            const resultMessage = `Global reset finished. Reset: **${succeeded}** server(s). Failed: **${failedGuilds.length}** server(s).${failedSummary}`;
+            if (resultMessage.length <= 1900) {
+                return message.reply(resultMessage);
+            }
+
+            await message.reply(`Global reset finished. Reset: **${succeeded}** server(s). Failed: **${failedGuilds.length}** server(s). The failed server list follows:`);
+            let chunk = "";
+            for (const name of failedGuilds) {
+                const line = `• ${name}\\n`;
+                if (chunk.length + line.length > 1800) {
+                    await message.channel.send(chunk);
+                    chunk = "";
+                }
+                chunk += line;
+            }
+            if (chunk) return message.channel.send(chunk);
         }
 
         if (!message.guild && await forwardDmReply(client, message)) return;
