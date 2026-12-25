@@ -132,16 +132,26 @@ module.exports = {
             });
 
             try {
+                // Community servers cannot delete their configured Rules and Community Updates channels.
+                // Reuse those channels as the first two text channels in the template.
+                const protectedChannels = [
+                    guild.rulesChannelId ? guild.channels.cache.get(guild.rulesChannelId) : null,
+                    guild.publicUpdatesChannelId ? guild.channels.cache.get(guild.publicUpdatesChannelId) : null
+                ].filter((channel, index, list) => channel && list.findIndex(item => item?.id === channel.id) === index);
+
+                const protectedIds = new Set(protectedChannels.map(channel => channel.id));
                 const currentChannels = [...guild.channels.cache.values()].sort((a, b) => {
                     const aCategory = a.type === ChannelType.GuildCategory ? 1 : 0;
                     const bCategory = b.type === ChannelType.GuildCategory ? 1 : 0;
                     return aCategory - bCategory;
                 });
                 for (const channel of currentChannels) {
+                    if (protectedIds.has(channel.id)) continue;
                     await channel.delete("Owner-confirmed server layout rebuild");
                 }
 
                 const created = [];
+                let protectedIndex = 0;
                 for (const categoryData of LAYOUT) {
                     const category = await guild.channels.create({
                         name: categoryData.name,
@@ -151,18 +161,25 @@ module.exports = {
                     created.push(category);
 
                     for (const [name, kind] of categoryData.channels) {
-                        const channel = await guild.channels.create({
-                            name,
-                            type: kind === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
-                            parent: category.id,
-                            reason: "Recreate requested screenshot channel layout"
-                        });
+                        let channel;
+                        if (kind === "text" && protectedIndex < protectedChannels.length) {
+                            channel = protectedChannels[protectedIndex++];
+                            await channel.setName(name, "Reuse required Community system channel for template");
+                            await channel.setParent(category.id, { lockPermissions: false, reason: "Place required Community channel in template category" });
+                        } else {
+                            channel = await guild.channels.create({
+                                name,
+                                type: kind === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
+                                parent: category.id,
+                                reason: "Recreate requested screenshot channel layout"
+                            });
+                        }
                         created.push(channel);
                     }
                 }
 
                 await message.author.send(
-                    `<:Tick:1514714190500335677> **Layout rebuild complete** in **${guild.name}**. Created ${LAYOUT.length} categories and ${created.length - LAYOUT.length} channels. Review channel permissions and reconnect any ticket/VoiceMaster configuration.`
+                    `<:Tick:1514714190500335677> **Layout rebuild complete** in **${guild.name}**. Created ${LAYOUT.length} categories and ${created.length - LAYOUT.length} channels; reused ${protectedChannels.length} required Community channel(s). Review channel permissions and reconnect any ticket/VoiceMaster configuration.`
                 );
             } catch (error) {
                 console.error("[SERVERLAYOUT] Rebuild failed:", error);
