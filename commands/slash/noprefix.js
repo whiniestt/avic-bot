@@ -1,0 +1,20 @@
+const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName("noprefix")
+        .setDescription("Redeem a Fare No Prefix code."),
+    async execute(interaction) {
+        const row = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId("fare_ent_open:noprefix")
+                .setLabel("No Prefix")
+                .setStyle(ButtonStyle.Secondary)
+        );
+        const embed = new EmbedBuilder()
+            .setColor(0x2B2D31)
+            .setTitle("Fare No Prefix")
+            .setDescription("Use Fare commands without typing the prefix.\n\nPress the button below and enter your code.");
+        return interaction.reply({ embeds: [embed], components: [row] });
+    }
+};
