@@ -152,7 +152,7 @@ async function ownerDm(message) {
     if (!active) {
       const status = existing ? "The saved entitlement is already expired or inactive." : "This user has no saved grant for this entitlement.";
       await message.reply({
-        embeds: [embed("No active access found", `Cannot remove **${TYPES[type].label}** access for <@${userId}> (\\`${userId}\\`).\\n\\n${status}\\n\\nNo changes were made and no removal DM was sent.`)]
+        embeds: [embed("No active access found", `Cannot remove **${TYPES[type].label}** access for <@${userId}> (\`${userId}\`).\n\n${status}\n\nNo changes were made and no removal DM was sent.`)]
       });
       return true;
     }
