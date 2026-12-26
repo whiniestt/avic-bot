@@ -26,15 +26,34 @@ function durationMs(duration) {
 function makeCode() {
   return "FARE-" + randomBytes(5).toString("hex").toUpperCase().match(/.{1,5}/g).join("-");
 }
+function addCalendarMonths(timestamp, months) {
+  const current = new Date(timestamp);
+  const target = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + months, 1));
+  const year = target.getUTCFullYear();
+  const month = target.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return Date.UTC(year, month, Math.min(current.getUTCDate(), lastDay),
+    current.getUTCHours(), current.getUTCMinutes(), current.getUTCSeconds(), current.getUTCMilliseconds());
+}
 function mergeGrant(existing, duration) {
   const now = Date.now();
   const months = durationMs(duration);
-  if (duration === "lifetime") return { duration, grantedAt: existing?.grantedAt || now, updatedAt: now, expiresAt: null, notifiedExpired: false };
-  const base = existing && (existing.expiresAt === null || Number(existing.expiresAt) > now) ? Number(existing.expiresAt || now) : now;
-  const start = existing && existing.expiresAt === null ? now : base;
-  const next = new Date(start);
-  next.setUTCMonth(next.getUTCMonth() + months);
-  return { duration, grantedAt: existing?.grantedAt || now, updatedAt: now, expiresAt: next.getTime(), notifiedExpired: false };
+  const grantedAt = existing?.grantedAt || now;
+
+  // Lifetime access can never be downgraded by redeeming a timed code.
+  if (duration === "lifetime" || (existing && existing.expiresAt === null)) {
+    return { duration: "lifetime", grantedAt, updatedAt: now, expiresAt: null, notifiedExpired: false };
+  }
+
+  // Timed codes stack from the current expiry when the grant is still active.
+  const base = existing && Number(existing.expiresAt) > now ? Number(existing.expiresAt) : now;
+  return {
+    duration: months === 1 ? "1m" : months === 3 ? "3m" : "6m",
+    grantedAt,
+    updatedAt: now,
+    expiresAt: addCalendarMonths(base, months),
+    notifiedExpired: false
+  };
 }
 async function activate(type, userId, duration) {
   const key = grantKey(type, userId);
