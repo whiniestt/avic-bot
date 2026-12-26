@@ -95,6 +95,9 @@ module.exports = {
         if (!me.permissions.has(PermissionFlagsBits.ManageChannels)) {
             return message.reply("I need the **Manage Channels** permission to rebuild this layout.");
         }
+        if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) {
+            return message.reply("I also need **Manage Roles** permission to create the reference roles.");
+        }
 
         const totalChannels = guild.channels.cache.size;\n        const totalRolesToCreate = ROLES.length;
         const totalToCreate = LAYOUT.reduce((sum, category) => sum + 1 + category.channels.length, 0);
@@ -166,6 +169,17 @@ module.exports = {
                 }
 
                 const created = [];
+                const createdRoles = [];
+                const existingRoleNames = new Set(guild.roles.cache.map(role => role.name.toLowerCase()));
+                for (const roleName of ROLES) {
+                    if (existingRoleNames.has(roleName.toLowerCase())) continue;
+                    const role = await guild.roles.create({
+                        name: roleName,
+                        reason: "Create roles from requested reference role list"
+                    });
+                    createdRoles.push(role);
+                }
+
                 let protectedIndex = 0;
                 for (const categoryData of LAYOUT) {
                     const category = await guild.channels.create({
