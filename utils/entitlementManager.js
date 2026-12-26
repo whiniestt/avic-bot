@@ -1,0 +1,181 @@
+const { randomBytes, createHash } = require("node:crypto");
+const {
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder,
+  TextInputStyle, EmbedBuilder
+} = require("discord.js");
+const db = require("../database");
+const ent = require("./entitlements");
+
+const COLOR = 0x2B2D31;
+const CODE_KEY = "fare_entitlement_codes";
+const TYPES = {
+  premium: { label: "Premium", key: "premium_", durations: ent.PREMIUM_DURATIONS },
+  noprefix: { label: "No Prefix", key: "noprefix_", durations: ent.NO_PREFIX_DURATIONS }
+};
+const hashCode = code => createHash("sha256").update(String(code).trim().toUpperCase()).digest("hex");
+const date = value => value == null ? "Lifetime" : new Date(value).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "UTC" });
+const grantKey = (type, id) => TYPES[type].key + id;
+
+function embed(title, description) {
+  return new EmbedBuilder().setColor(COLOR).setTitle(title).setDescription(description).setFooter({ text: "Fare • Entitlements" }).setTimestamp();
+}
+function durationMs(duration) {
+  const match = duration.match(/^(1|3|6)m$/);
+  return match ? Number(match[1]) : null;
+}
+function makeCode() {
+  return "FARE-" + randomBytes(5).toString("hex").toUpperCase().match(/.{1,5}/g).join("-");
+}
+function mergeGrant(existing, duration) {
+  const now = Date.now();
+  const months = durationMs(duration);
+  if (duration === "lifetime") return { duration, grantedAt: existing?.grantedAt || now, updatedAt: now, expiresAt: null, notifiedExpired: false };
+  const base = existing && (existing.expiresAt === null || Number(existing.expiresAt) > now) ? Number(existing.expiresAt || now) : now;
+  const start = existing && existing.expiresAt === null ? now : base;
+  const next = new Date(start);
+  next.setUTCMonth(next.getUTCMonth() + months);
+  return { duration, grantedAt: existing?.grantedAt || now, updatedAt: now, expiresAt: next.getTime(), notifiedExpired: false };
+}
+async function activate(type, userId, duration) {
+  const key = grantKey(type, userId);
+  const old = await db.get(key);
+  const grant = mergeGrant(old && typeof old === "object" ? old : null, duration);
+  await db.set(key, grant);
+  return grant;
+}
+async function createCode(type, duration) {
+  const record = await db.get(CODE_KEY) || {};
+  let code;
+  do { code = makeCode(); } while (record[hashCode(code)]);
+  record[hashCode(code)] = { type, duration, createdAt: Date.now(), redeemed: false };
+  await db.set(CODE_KEY, record);
+  return code;
+}
+async function redeem(interaction, type, code) {
+  const codes = await db.get(CODE_KEY) || {};
+  const digest = hashCode(code);
+  const entry = codes[digest];
+  if (!entry || entry.redeemed || entry.type !== type) {
+    return interaction.reply({ embeds: [embed("Invalid code", "That code is invalid, already used, or belongs to a different entitlement.")], ephemeral: true });
+  }
+  // Mark before granting so a code can never be redeemed twice.
+  entry.redeemed = true;
+  entry.redeemedBy = interaction.user.id;
+  entry.redeemedAt = Date.now();
+  codes[digest] = entry;
+  await db.set(CODE_KEY, codes);
+  const grant = await activate(type, interaction.user.id, entry.duration);
+  const expires = grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt);
+  await interaction.reply({ embeds: [embed(type === "premium" ? "Premium activated" : "No Prefix activated",
+    `Your **${TYPES[type].label}** access is now active.\n\n**Duration:** ${ent.formatDuration(entry.duration)}\n**Expires:** ${expires}\n\nThank you for choosing Fare.`)], ephemeral: true });
+  await sendNotice(interaction.user, type, "activated", grant).catch(() => {});
+}
+async function sendNotice(user, type, state, grant) {
+  const title = state === "activated" ? `${TYPES[type].label} Activated` : `${TYPES[type].label} Expired`;
+  const description = state === "activated"
+    ? `Your **${TYPES[type].label}** access has been activated.\n\n**Duration:** ${ent.formatDuration(grant.duration)}\n**Expiry:** ${grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt)}\n\nThanks for being part of Fare.`
+    : `Your **${TYPES[type].label}** access has expired. You can redeem another code whenever you have one.`;
+  await user.send({ embeds: [embed(title, description)] });
+}
+async function handleInteraction(interaction) {
+  if (interaction.isButton() && interaction.customId.startsWith("fare_ent_open:")) {
+    const type = interaction.customId.split(":")[1];
+    if (!TYPES[type]) return;
+    const modal = new ModalBuilder().setCustomId(`fare_ent_redeem:${type}`).setTitle(`Redeem ${TYPES[type].label}`);
+    const input = new TextInputBuilder().setCustomId("code").setLabel("Enter your redemption code").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(40).setPlaceholder("FARE-XXXXX-XXXXX");
+    modal.addComponents(new ActionRowBuilder().addComponents(input));
+    return interaction.showModal(modal);
+  }
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("fare_ent_redeem:")) {
+    const type = interaction.customId.split(":")[1];
+    if (!TYPES[type]) return;
+    return redeem(interaction, type, interaction.fields.getTextInputValue("code"));
+  }
+}
+async function ownerDm(message) {
+  if (message.guild || !ent.isBotOwner(message.author.id)) return false;
+  const parts = message.content.trim().split(/\s+/);
+  const type = parts[0]?.toLowerCase();
+  if (!TYPES[type]) return false;
+  const action = parts[1]?.toLowerCase();
+  if (action === "list") return showList(message, type);
+  if (action === "info" && /^\d{17,20}$/.test(parts[2] || "")) return showInfo(message, type, parts[2]);
+  if (action === "remove" && /^\d{17,20}$/.test(parts[2] || "")) {
+    await db.delete(grantKey(type, parts[2]));
+    await message.reply({ embeds: [embed("Access removed", `${TYPES[type].label} access removed for \`${parts[2]}\`. Other entitlement types are unchanged.`)] });
+    return true;
+  }
+  if (TYPES[type].durations.includes(action)) {
+    const code = await createCode(type, action);
+    await message.reply({ embeds: [embed("Redemption code generated", `**Type:** ${TYPES[type].label}\n**Duration:** ${ent.formatDuration(action)}\n\n||\`${code}\`||\n\nThis code can be redeemed once.`)] });
+    return true;
+  }
+  await message.reply("Use `premium 1m|3m|6m|lifetime`, `noprefix 1m|3m|lifetime`, or the `list`, `info USER_ID`, and `remove USER_ID` subcommands.");
+  return true;
+}
+async function showInfo(message, type, id) {
+  const grant = await db.get(grantKey(type, id));
+  let user = null;
+  try { user = await message.client.users.fetch(id); } catch {}
+  const active = Boolean(grant && typeof grant === "object" && (grant.expiresAt === null || Number(grant.expiresAt) > Date.now()));
+  const desc = grant ? `**Member:** ${user ? user.tag : "Unknown user"} (\`${id}\`)\n**Status:** ${active ? "Active" : "Expired"}\n**Duration:** ${ent.formatDuration(grant.duration || "legacy")}\n**Activated:** ${date(grant.grantedAt)}\n**Expires:** ${grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt)}` : `No ${TYPES[type].label} record found for \`${id}\`.`;
+  await message.reply({ embeds: [embed(`${TYPES[type].label} member info`, desc)] });
+}
+async function showList(message, type) {
+  const all = await db.all();
+  const rows = all.filter(x => String(x.id).startsWith(TYPES[type].key) && x.value && typeof x.value === "object")
+    .map(x => ({ id: String(x.id).slice(TYPES[type].key.length), grant: x.value }))
+    .filter(x => x.grant.expiresAt === null || Number(x.grant.expiresAt) > Date.now());
+  const lines = [];
+  for (const item of rows) {
+    let name = "Unknown user";
+    try { const u = await message.client.users.fetch(item.id); name = u.tag || u.username; } catch {}
+    lines.push(`• **${name}** — \`${item.id}\`\n  ${ent.formatDuration(item.grant.duration || "legacy")} · ${item.grant.expiresAt == null ? "Lifetime" : "expires " + date(item.grant.expiresAt)}`);
+  }
+  const pageSize = 8;
+  const pages = [];
+  for (let i = 0; i < lines.length; i += pageSize) pages.push(lines.slice(i, i + pageSize));
+  if (!pages.length) pages.push(["No active members found."]);
+  let page = 0;
+  const make = () => ({ embeds: [embed(`${TYPES[type].label} members`, pages[page].join("\n\n")).setFooter({ text: `${rows.length} active · Page ${page + 1}/${pages.length}` })],
+    components: pages.length > 1 ? [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("fare_ent_prev").setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page === 0),
+      new ButtonBuilder().setCustomId("fare_ent_next").setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page === pages.length - 1),
+      new ButtonBuilder().setCustomId("fare_ent_delete").setEmoji("<:delete:1533526007112400956>").setStyle(ButtonStyle.Secondary)
+    )] : [] });
+  const sent = await message.reply(make());
+  if (pages.length > 1) {
+    const collector = sent.createMessageComponentCollector({ time: 5 * 60 * 1000, filter: i => i.user.id === message.author.id });
+    collector.on("collect", async i => {
+      if (i.customId === "fare_ent_delete") { collector.stop(); return sent.delete().catch(() => {}); }
+      page = Math.max(0, Math.min(pages.length - 1, page + (i.customId === "fare_ent_next" ? 1 : -1)));
+      await i.update(make());
+    });
+    collector.on("end", () => sent.edit({ components: [] }).catch(() => {}));
+  }
+  return true;
+}
+async function checkExpirations(client) {
+  const all = await db.all();
+  for (const type of Object.keys(TYPES)) {
+    for (const row of all) {
+      if (!String(row.id).startsWith(TYPES[type].key)) continue;
+      const grant = row.value;
+      if (!grant || typeof grant !== "object" || grant.expiresAt == null || Number(grant.expiresAt) > Date.now() || grant.notifiedExpired) continue;
+      grant.notifiedExpired = true;
+      await db.set(row.id, grant);
+      try {
+        const user = await client.users.fetch(String(row.id).slice(TYPES[type].key.length));
+        await sendNotice(user, type, "expired", grant);
+      } catch (error) {
+        console.warn("[ENTITLEMENT] Expiry DM unavailable:", error?.message || String(error));
+      }
+    }
+  }
+}
+function startExpiryWatcher(client) {
+  const run = () => checkExpirations(client).catch(error => console.error("[ENTITLEMENT EXPIRY]", error));
+  run();
+  setInterval(run, 60 * 1000);
+}
+module.exports = { handleInteraction, ownerDm, startExpiryWatcher };
