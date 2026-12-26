@@ -8,18 +8,33 @@ const {
 } = require("discord.js");
 const { isBotOwner } = require("../../utils/entitlements");
 
+const ROLES = [
+    "os.exe", ".", "ZEON Barrier [ Z+ ]", "Wall - Bypass", "quarantine", ".",
+    "Wall - Bypass 2", "I'm Here", "ZEON", "ZEON WebAPI", "Mythos", "ZEON",
+    "Community Leads", "Support Team", "In VC", "Server Booster", "Supporters",
+    "Promorters", "Ext.exe", "Log.exe", "Gif.exe", "Vc.exe", "Nick.exe",
+    "Dev Vc.exe", "────────────", "Server Bots", "Members", "────────────",
+    "Male", "Female", "13 - 17", "18 +", "────────────", "Python Developer",
+    "Bot Developer", "Java Developer", "JavaScript Developer", "Sql Developer",
+    "Web Developer", "Server Developer", "Explorer", "────────────",
+    "Have fun ..!!", "────────────", "Downtime notifier", "Katan^TM", "FUNKY",
+    "ZeoN™ Auth", "Presence API", "Lyvo", "Deadpool", "Hinata ~ Chatbot",
+    "ZEON WebAPI", "Tip Wallet", "SoundWave", "evelyn", "Quarantined",
+    "Verified", "Shield", "ZEON presence", "Zynrax"
+];
+
 const LAYOUT = [
     {
         name: "StartUp #Goods",
         channels: [
             ["info", "text"],
-            ["announcement", "text"],
+            ["announcement", "announcement"],
             ["welcome", "text"],
             ["status", "text"],
             ["giveaways", "text"],
             ["vanity • saves", "text"],
-            ["slugyzeon", "text"],
-            ["mythos", "text"]
+            ["slugyzeon", "announcement"],
+            ["mythos", "announcement"]
         ]
     },
     {
@@ -34,15 +49,15 @@ const LAYOUT = [
             ["media", "text"],
             ["off-topic", "text"],
             ["votes", "text"],
-            ["feedback", "text"]
+            ["feedback", "forum"]
         ]
     },
     {
         name: "Support Desk",
         channels: [
-            ["suggestions", "text"],
-            ["setups", "text"],
-            ["reports", "text"],
+            ["suggestions", "forum"],
+            ["setups", "forum"],
+            ["reports", "forum"],
             ["tickets", "text"]
         ]
     },
@@ -81,7 +96,7 @@ module.exports = {
             return message.reply("I need the **Manage Channels** permission to rebuild this layout.");
         }
 
-        const totalChannels = guild.channels.cache.size;
+        const totalChannels = guild.channels.cache.size;\n        const totalRolesToCreate = ROLES.length;
         const totalToCreate = LAYOUT.reduce((sum, category) => sum + 1 + category.channels.length, 0);
         const dmEmbed = new EmbedBuilder()
             .setColor(0x2B2D31)
@@ -169,7 +184,7 @@ module.exports = {
                         } else {
                             channel = await guild.channels.create({
                                 name,
-                                type: kind === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
+                                type: kind === "voice" ? ChannelType.GuildVoice : kind === "announcement" ? ChannelType.GuildAnnouncement : kind === "forum" ? ChannelType.GuildForum : ChannelType.GuildText,
                                 parent: category.id,
                                 reason: "Recreate requested screenshot channel layout"
                             });
@@ -179,7 +194,7 @@ module.exports = {
                 }
 
                 await message.author.send(
-                    `<:Tick:1514714190500335677> **Layout rebuild complete** in **${guild.name}**. Created ${LAYOUT.length} categories and ${created.length - LAYOUT.length} channels; reused ${protectedChannels.length} required Community channel(s). Review channel permissions and reconnect any ticket/VoiceMaster configuration.`
+                    `<:Tick:1514714190500335677> **Layout rebuild complete** in **${guild.name}**. Created ${LAYOUT.length} categories, ${created.length - LAYOUT.length} channels and ${createdRoles.length} new roles (${ROLES.length - createdRoles.length} already existed by name). Channel types: text, announcement, forum and voice. Reused ${protectedChannels.length} required Community channel(s). Review channel permissions and reconnect any ticket/VoiceMaster configuration.`
                 );
             } catch (error) {
                 console.error("[SERVERLAYOUT] Rebuild failed:", error);
