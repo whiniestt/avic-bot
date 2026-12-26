@@ -13,7 +13,7 @@ const TYPES = {
   noprefix: { label: "No Prefix", key: "noprefix_", durations: ent.NO_PREFIX_DURATIONS }
 };
 const hashCode = code => createHash("sha256").update(String(code).trim().toUpperCase()).digest("hex");
-const date = value => value == null ? "Lifetime" : new Date(value).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "UTC" });
+const date = value => value == null ? "Lifetime" : new Date(value).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
 const grantKey = (type, id) => TYPES[type].key + id;
 
 function embed(title, description) {
@@ -125,7 +125,7 @@ async function showList(message, type) {
   const all = await db.all();
   const rows = all.filter(x => String(x.id).startsWith(TYPES[type].key) && x.value && typeof x.value === "object")
     .map(x => ({ id: String(x.id).slice(TYPES[type].key.length), grant: x.value }))
-    .filter(x => x.grant.expiresAt === null || Number(x.grant.expiresAt) > Date.now());
+    ;
   const lines = [];
   for (const item of rows) {
     let name = "Unknown user";
