@@ -71,10 +71,16 @@ async function redeem(interaction, type, code) {
   await sendNotice(interaction.user, type, "activated", grant).catch(() => {});
 }
 async function sendNotice(user, type, state, grant) {
-  const title = state === "activated" ? `${TYPES[type].label} Activated` : `${TYPES[type].label} Expired`;
+  const title = state === "activated"
+    ? `${TYPES[type].label} Activated`
+    : state === "removed"
+      ? `${TYPES[type].label} Access Removed`
+      : `${TYPES[type].label} Expired`;
   const description = state === "activated"
     ? `Your **${TYPES[type].label}** access has been activated.\n\n**Duration:** ${ent.formatDuration(grant.duration)}\n**Expiry:** ${grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt)}\n\nThanks for being part of Fare.`
-    : `Your **${TYPES[type].label}** access has expired. You can redeem another code whenever you have one.`;
+    : state === "removed"
+      ? `Your **${TYPES[type].label}** access has been removed by a Fare owner. If you think this was a mistake, please contact the support team.`
+      : `Your **${TYPES[type].label}** access has expired. You can redeem another code whenever you have one.`;
   const supportRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setLabel("Support Server")
@@ -115,8 +121,17 @@ async function ownerDm(message) {
   if (action === "list") return showList(message, type);
   if (action === "info" && /^\d{17,20}$/.test(parts[2] || "")) return showInfo(message, type, parts[2]);
   if (action === "remove" && /^\d{17,20}$/.test(parts[2] || "")) {
-    await db.delete(grantKey(type, parts[2]));
-    await message.reply({ embeds: [embed("Access removed", `${TYPES[type].label} access removed for \`${parts[2]}\`. Other entitlement types are unchanged.`)] });
+    const userId = parts[2];
+    await db.delete(grantKey(type, userId));
+    let dmSent = false;
+    try {
+      const user = await message.client.users.fetch(userId);
+      await sendNotice(user, type, "removed", null);
+      dmSent = true;
+    } catch (error) {
+      console.warn("[ENTITLEMENT] Removal DM unavailable:", error?.message || String(error));
+    }
+    await message.reply({ embeds: [embed("Access removed", `${TYPES[type].label} access removed for \`${userId}\`. Other entitlement types are unchanged.\n\n**User DM:** ${dmSent ? "Sent" : "Could not be delivered"}`)] });
     return true;
   }
   if (TYPES[type].durations.includes(action)) {
