@@ -155,7 +155,7 @@ const CATEGORIES = [
   },
   {
     key: 'premium', label: 'Premium', d: 'premium', e: '<:premium:1514699759250575472>', title: 'Premium',
-    sections: [['Premium', L('premium')]]
+    sections: [['Premium', L('premium|noprefix')]]
   }
 ];
 
