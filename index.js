@@ -296,6 +296,21 @@ if (fs.existsSync(slashPath)) {
 // =========================
 
 client.on("interactionCreate", async interaction => {
+    try {
+        const entitlementManager = require("./utils/entitlementManager");
+        if (interaction.isButton() || interaction.isModalSubmit()) {
+            await entitlementManager.handleInteraction(interaction);
+            if ((interaction.isButton() && interaction.customId.startsWith("fare_ent_open:")) ||
+                (interaction.isModalSubmit() && interaction.customId.startsWith("fare_ent_redeem:"))) return;
+        }
+    } catch (error) {
+        console.error("[ENTITLEMENT INTERACTION]", error);
+        const payload = { content: "Something went wrong while handling that redemption.", ephemeral: true };
+        if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => {});
+        else await interaction.reply(payload).catch(() => {});
+        return;
+    }
+
     if (interaction.isButton() && interaction.customId.startsWith("fare_ticket:")) {
         try {
             const ticketCommand = require("./commands/ticket/ticket");
@@ -396,6 +411,8 @@ client.once("clientReady", () => {
     console.log(`🤖 Fare Bot logged in as ${client.user.tag}`);
 
     require("./events/giveawayManager")(client);
+    require("./utils/entitlementManager").startExpiryWatcher(client);
+
 
 // =========================
 // FARE PRESENCE ROTATION (10 SECOND INTERVAL)
@@ -436,6 +453,15 @@ setInterval(updateStatus, 10 * 1000);
 
     client.on("messageCreate", async (message) => {
         if (message.author.bot) return;
+        if (!message.guild) {
+            try {
+                if (await require("./utils/entitlementManager").ownerDm(message)) return;
+            } catch (error) {
+                console.error("[ENTITLEMENT OWNER DM]", error);
+                return message.reply("The entitlement command failed. Check the bot logs.").catch(() => {});
+            }
+        }
+
 
         // Owner-only global server-profile reset, available only in DMs.
         const resetAllMatch = message.content.trim().match(/^customize\s+resetall(?:\s+(confirm|cancel))?$/i);
