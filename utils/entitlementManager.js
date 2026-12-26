@@ -75,7 +75,13 @@ async function sendNotice(user, type, state, grant) {
   const description = state === "activated"
     ? `Your **${TYPES[type].label}** access has been activated.\n\n**Duration:** ${ent.formatDuration(grant.duration)}\n**Expiry:** ${grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt)}\n\nThanks for being part of Fare.`
     : `Your **${TYPES[type].label}** access has expired. You can redeem another code whenever you have one.`;
-  await user.send({ embeds: [embed(title, description)] });
+  const supportRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setLabel("Support Server")
+      .setStyle(ButtonStyle.Link)
+      .setURL("https://discord.gg/rgvaneUnDe")
+  );
+  await user.send({ embeds: [embed(title, description)], components: [supportRow] });
 }
 async function handleInteraction(interaction) {
   if (interaction.isButton() && interaction.customId.startsWith("fare_ent_delete_message:")) {
