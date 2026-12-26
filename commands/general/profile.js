@@ -1,15 +1,11 @@
-const { QuickDB } = require("quick.db");
+const { AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const db = require(process.cwd() + "/database");
-
-const {
-    EmbedBuilder,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle
-} = require("discord.js");
-
 const profileDB = require("../../database/profile");
 const { getActiveVoiceSeconds } = require("../../utils/voiceTime");
+
+const WIDTH = 1200;
+const HEIGHT = 720;
 
 function formatVoiceTime(seconds) {
     let remaining = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -18,7 +14,6 @@ function formatVoiceTime(seconds) {
     const hours = Math.floor(remaining / 3600);
     remaining %= 3600;
     const minutes = Math.floor(remaining / 60);
-
     const parts = [];
     if (days) parts.push(`${days}d`);
     if (hours) parts.push(`${hours}h`);
@@ -26,18 +21,180 @@ function formatVoiceTime(seconds) {
     return parts.slice(0, 2).join(" ");
 }
 
-function applyProfileBanner(embed, banner) {
-    const value = typeof banner === "string" ? banner.trim() : "";
-    if (!value) return embed;
+function roundedRect(ctx, x, y, width, height, radius = 22) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+}
 
-    try {
-        const url = new URL(value);
-        if (url.protocol === "http:" || url.protocol === "https:") {
-            embed.setImage(url.toString());
-        }
-    } catch {}
+function panel(ctx, x, y, width, height, accent) {
+    roundedRect(ctx, x, y, width, height, 22);
+    ctx.fillStyle = "rgba(255,255,255,0.055)";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255,255,255,0.11)";
+    ctx.stroke();
+    ctx.fillStyle = accent;
+    roundedRect(ctx, x + 1, y + 1, 4, height - 2, 3);
+    ctx.fill();
+}
 
-    return embed;
+function fitText(ctx, value, x, y, maxWidth, size = 25, weight = "600", color = "#FFFFFF") {
+    let text = String(value ?? "");
+    ctx.font = `${weight} ${size}px sans-serif`;
+    while (ctx.measureText(text).width > maxWidth && size > 13) {
+        size -= 1;
+        ctx.font = `${weight} ${size}px sans-serif`;
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+}
+
+function drawField(ctx, label, value, x, y, maxWidth, accent) {
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.48)";
+    ctx.fillText(label.toUpperCase(), x, y);
+    fitText(ctx, value || "Not set", x, y + 36, maxWidth, 23, "600", "#F4F4F5");
+}
+
+async function renderProfile(user, member, data, section, stats, voiceSeconds, requester) {
+    const canvas = createCanvas(WIDTH, HEIGHT);
+    const ctx = canvas.getContext("2d");
+    const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#D3D3D3";
+
+    const bg = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    bg.addColorStop(0, "#17191F");
+    bg.addColorStop(0.55, "#0D0F14");
+    bg.addColorStop(1, "#08090C");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Soft ambient accent lighting.
+    const glow = ctx.createRadialGradient(950, 80, 10, 950, 80, 600);
+    glow.addColorStop(0, accent + "35");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Optional user banner as a subtle cover strip.
+    if (data.banner) {
+        try {
+            const bannerUrl = new URL(data.banner);
+            if (["http:", "https:"].includes(bannerUrl.protocol)) {
+                const banner = await loadImage(bannerUrl.toString());
+                ctx.save();
+                roundedRect(ctx, 28, 28, WIDTH - 56, 210, 24);
+                ctx.clip();
+                const scale = Math.max((WIDTH - 56) / banner.width, 210 / banner.height);
+                const w = banner.width * scale;
+                const h = banner.height * scale;
+                ctx.globalAlpha = 0.30;
+                ctx.drawImage(banner, 28 + ((WIDTH - 56) - w) / 2, 28 + (210 - h) / 2, w, h);
+                ctx.restore();
+            }
+        } catch {}
+    }
+
+    // Header overlay.
+    roundedRect(ctx, 28, 28, WIDTH - 56, 210, 24);
+    ctx.fillStyle = "rgba(5,6,9,0.58)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.10)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const avatarUrl = user.displayAvatarURL({ extension: "png", size: 512 });
+    const avatar = await loadImage(avatarUrl);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.55)";
+    ctx.shadowBlur = 28;
+    ctx.beginPath();
+    ctx.arc(150, 133, 78, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(150, 133, 72, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(avatar, 78, 61, 144, 144);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(150, 133, 75, 0, Math.PI * 2);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillStyle = accent;
+    ctx.fillText("FARE  /  USER PROFILE", 270, 91);
+    fitText(ctx, user.globalName || user.username, 270, 145, 820, 48, "bold");
+    fitText(ctx, `@${user.username}`, 272, 181, 760, 21, "500", "rgba(255,255,255,0.62)");
+
+    const sectionLabel = { about: "ABOUT", social: "SOCIAL", stats: "STATISTICS" }[section];
+    ctx.textAlign = "right";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.fillText(sectionLabel, WIDTH - 66, 91);
+    ctx.textAlign = "left";
+
+    panel(ctx, 28, 260, WIDTH - 56, 400, accent);
+
+    if (section === "about") {
+        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("About", 62, 310);
+        drawField(ctx, "Bio", data.bio || "Nothing here yet.", 62, 365, 1040, accent);
+        drawField(ctx, "Birthday", data.birthday || "Not set", 62, 465, 300, accent);
+        drawField(ctx, "Pronouns", data.pronouns || "Not set", 430, 465, 300, accent);
+
+        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("Account", 62, 565);
+        drawField(ctx, "Created", new Date(user.createdTimestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), 62, 610, 300, accent);
+        drawField(ctx, "Joined server", member.joinedAt ? member.joinedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Unknown", 430, 610, 300, accent);
+        drawField(ctx, "Top role", member.roles?.highest?.name || "None", 800, 610, 300, accent);
+    } else if (section === "social") {
+        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("Social links", 62, 310);
+        const links = [
+            ["Website", data.website],
+            ["Instagram", data.instagram],
+            ["YouTube", data.youtube],
+            ["Twitter / X", data.twitter],
+            ["Twitch", data.twitch]
+        ];
+        links.forEach((item, index) => {
+            const col = index % 2;
+            const row = Math.floor(index / 2);
+            drawField(ctx, item[0], item[1] || "Not connected", 62 + col * 540, 380 + row * 92, 470, accent);
+        });
+    } else {
+        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("Activity statistics", 62, 310);
+        const values = [
+            ["Level", Math.floor((Number(stats.xp) || 0) / 100)],
+            ["Total XP", Number(stats.xp) || 0],
+            ["Messages", Number(stats.messages) || 0],
+            ["Voice time", formatVoiceTime(voiceSeconds)]
+        ];
+        values.forEach((item, index) => {
+            const col = index % 2;
+            const row = Math.floor(index / 2);
+            drawField(ctx, item[0], item[1], 62 + col * 540, 390 + row * 120, 470, accent);
+        });
+    }
+
+    ctx.textAlign = "left";
+    ctx.font = "bold 13px sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.38)";
+    ctx.fillText("FARE", 40, 696);
+    ctx.textAlign = "right";
+    ctx.fillText(`Requested by ${requester.username}`, WIDTH - 40, 696);
+
+    return new AttachmentBuilder(await canvas.encode("png"), { name: "fare-profile.png" });
 }
 
 module.exports = {
@@ -45,79 +202,45 @@ module.exports = {
     aliases: ["pf"],
 
     async execute(message, args) {
+        if (!message.guild) return message.reply("Profiles are only available in servers.");
 
         const member =
             message.mentions.members.first() ||
             message.guild.members.cache.get(args[0]) ||
             message.member;
-
         const user = member.user;
-
-        const profile = await profileDB.get(user.id);
+        const profile = await profileDB.get(user.id) || {};
         const stats = await db.get(`stats.${user.id}`) || {};
-
-        const avatar = user.displayAvatarURL({
-            dynamic: true,
-            size: 4096
-        });
-
-        const aboutEmbed = new EmbedBuilder()
-            .setColor(profile.theme || "#D3D3D3")
-            .setAuthor({
-                name: `${user.username}'s Profile`,
-                iconURL: avatar
-            })
-            .setThumbnail(avatar)
-            .setDescription(
-`### <:member2:1514699734038876343> About
-
-> **Bio:** ${profile.bio || "*Nothing here yet.*"}
-> **Birthday:** ${profile.birthday || "Not set"}
-> **Pronouns:** ${profile.pronouns || "Not set"}
-
-### <:hat:1514699954264998041> Account
-
-> **Created:** <t:${Math.floor(user.createdTimestamp / 1000)}:R>
-> **Joined:** <t:${Math.floor(member.joinedTimestamp / 1000)}:R>
-> **Top Role:** ${member.roles.highest}
-
--# Requested by ${message.author}`
-            );
-        applyProfileBanner(aboutEmbed, profile.banner);
+        const voiceSeconds = (Number(stats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
 
         const row = new ActionRowBuilder().addComponents(
-
             new ButtonBuilder()
                 .setCustomId("about")
                 .setLabel("About")
                 .setEmoji("<:member2:1514699734038876343>")
                 .setStyle(ButtonStyle.Primary),
-
             new ButtonBuilder()
                 .setCustomId("social")
                 .setLabel("Social")
                 .setEmoji("<:link:1514699706788221120>")
                 .setStyle(ButtonStyle.Secondary),
-
             new ButtonBuilder()
                 .setCustomId("stats")
                 .setLabel("Stats")
                 .setEmoji("<:info:1514699288674828310>")
                 .setStyle(ButtonStyle.Secondary)
-
         );
 
+        const initialImage = await renderProfile(user, member, profile, "about", stats, voiceSeconds, message.author);
         const msg = await message.reply({
-            embeds: [aboutEmbed],
-            components: [row]
+            files: [initialImage],
+            components: [row],
+            allowedMentions: { parse: [] }
         });
 
-        const collector = msg.createMessageComponentCollector({
-            time: 300000
-        });
+        const collector = msg.createMessageComponentCollector({ time: 300000 });
 
-          collector.on("collect", async interaction => {
-
+        collector.on("collect", async interaction => {
             if (interaction.user.id !== message.author.id) {
                 return interaction.reply({
                     content: "This menu isn't yours.",
@@ -125,98 +248,38 @@ module.exports = {
                 });
             }
 
-            const data = await profileDB.get(user.id);
-
-            if (interaction.customId === "about") {
-
-                return interaction.update({
-                    embeds: [aboutEmbed]
-                });
-
-            }
-
-            if (interaction.customId === "social") {
-
-                const socialEmbed = new EmbedBuilder()
-                    .setColor(data.theme || "#D3D3D3")
-                    .setAuthor({
-                        name: `${user.username}'s Profile`,
-                        iconURL: avatar
-                    })
-                    .setThumbnail(avatar)
-                    .setDescription(
-`### <:link:1514699706788221120> Social
-
-> **Website:** ${data.website || "Not connected"}
-> **Instagram:** ${data.instagram || "Not connected"}
-> **YouTube:** ${data.youtube || "Not connected"}
-> **Twitter/X:** ${data.twitter || "Not connected"}
-> **Twitch:** ${data.twitch || "Not connected"}
-
--# Requested by ${message.author}`
-                    );
-                applyProfileBanner(socialEmbed, data.banner);
-
-                return interaction.update({
-                    embeds: [socialEmbed]
-                });
-
-            }
-
-            if (interaction.customId === "stats") {
-
-                const currentStats = await db.get(`stats.${user.id}`) || {};
-                const voiceSeconds = (Number(currentStats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
-
-                const statsEmbed = new EmbedBuilder()
-                    .setColor(data.theme || "#D3D3D3")
-                    .setAuthor({
-                        name: `${user.username}'s Profile`,
-                        iconURL: avatar
-                    })
-                    .setThumbnail(avatar)
-                    .setDescription(
-`### <:info:1514699288674828310> Stats
-
-> **Level:** ${Math.floor((stats.xp || 0) / 100)}
-> **XP:** ${stats.xp || 0}
-> **Messages:** ${stats.messages || 0}
-> **Voice Time:** ${formatVoiceTime(voiceSeconds)}
-
--# Requested by ${message.author}`
-                    );
-                applyProfileBanner(statsEmbed, data.banner);
-
-                return interaction.update({
-                    embeds: [statsEmbed]
-                });
-
-            }
-
-        });
-
-      collector.on("end", async () => {
-
             try {
+                const section = interaction.customId;
+                if (!["about", "social", "stats"].includes(section)) return;
 
-                const disabledRow = new ActionRowBuilder().addComponents(
+                const freshProfile = await profileDB.get(user.id) || {};
+                const freshStats = await db.get(`stats.${user.id}`) || {};
+                const freshVoiceSeconds = (Number(freshStats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
+                const image = await renderProfile(user, member, freshProfile, section, freshStats, freshVoiceSeconds, message.author);
 
-                    ButtonBuilder.from(row.components[0]).setDisabled(true),
-
-                    ButtonBuilder.from(row.components[1]).setDisabled(true),
-
-                    ButtonBuilder.from(row.components[2]).setDisabled(true)
-
-                );
-
-                await msg.edit({
-                    components: [disabledRow]
+                await interaction.update({
+                    files: [image],
+                    attachments: [],
+                    components: [row],
+                    allowedMentions: { parse: [] }
                 });
-
-            } catch {}
-
+            } catch (error) {
+                console.error("[PROFILE] Failed to render profile:", error);
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: "I couldn't update this profile image. Please try again.", ephemeral: true });
+                }
+            }
         });
 
+        collector.on("end", async () => {
+            try {
+                const disabledRow = new ActionRowBuilder().addComponents(
+                    ButtonBuilder.from(row.components[0]).setDisabled(true),
+                    ButtonBuilder.from(row.components[1]).setDisabled(true),
+                    ButtonBuilder.from(row.components[2]).setDisabled(true)
+                );
+                await msg.edit({ components: [disabledRow] });
+            } catch {}
+        });
     }
-
 };
