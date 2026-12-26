@@ -78,6 +78,14 @@ async function sendNotice(user, type, state, grant) {
   await user.send({ embeds: [embed(title, description)] });
 }
 async function handleInteraction(interaction) {
+  if (interaction.isButton() && interaction.customId.startsWith("fare_ent_delete_message:")) {
+    const ownerId = interaction.customId.split(":")[1];
+    if (interaction.user.id !== ownerId) {
+      return interaction.reply({ content: "Only the person who opened this command can delete this message.", ephemeral: true });
+    }
+    await interaction.deferUpdate();
+    return interaction.message.delete().catch(() => {});
+  }
   if (interaction.isButton() && interaction.customId.startsWith("fare_ent_open:")) {
     const type = interaction.customId.split(":")[1];
     if (!TYPES[type]) return;
