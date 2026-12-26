@@ -143,7 +143,11 @@ function renderPage({ title, pages, total, requesterId, notice, pageIndex, pageI
                 .setCustomId(`fare_list:${pageId}:next`)
                 .setLabel("Next")
                 .setStyle(ButtonStyle.Secondary)
-                .setDisabled(safeIndex >= pages.length - 1)
+                .setDisabled(safeIndex >= pages.length - 1),
+            new ButtonBuilder()
+                .setCustomId(`fare_list:${pageId}:delete`)
+                .setEmoji("<:delete:1533526007112400956>")
+                .setStyle(ButtonStyle.Secondary)
         );
         components.push(row);
     }
@@ -152,7 +156,7 @@ function renderPage({ title, pages, total, requesterId, notice, pageIndex, pageI
 }
 
 function handleListPagination(interaction) {
-    const match = interaction.customId.match(/^fare_list:([a-f0-9]+):(prev|next)$/);
+    const match = interaction.customId.match(/^fare_list:([a-f0-9]+):(prev|next|delete)$/);
     if (!match) return false;
     const [, pageId, direction] = match;
     const state = pagesById.get(pageId);
@@ -162,6 +166,15 @@ function handleListPagination(interaction) {
     }
     if (interaction.user.id !== state.requesterId) {
         void interaction.reply({ content: "Only the person who requested this list can change its page.", ephemeral: true });
+        return true;
+    }
+
+    if (direction === "delete") {
+        clearTimeout(state.timeout);
+        pagesById.delete(pageId);
+        void interaction.message.delete().catch(() => {
+            void interaction.reply({ content: "I couldn't delete this list message. Check Fare's message permissions.", ephemeral: true }).catch(() => {});
+        });
         return true;
     }
 
