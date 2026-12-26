@@ -124,20 +124,20 @@ async function showInfo(message, type, id) {
 async function showList(message, type) {
   const all = await db.all();
   const rows = all.filter(x => String(x.id).startsWith(TYPES[type].key) && x.value && typeof x.value === "object")
-    .map(x => ({ id: String(x.id).slice(TYPES[type].key.length), grant: x.value }))
-    ;
+    .map(x => ({ id: String(x.id).slice(TYPES[type].key.length), grant: x.value }));
   const lines = [];
   for (const item of rows) {
     let name = "Unknown user";
     try { const u = await message.client.users.fetch(item.id); name = u.tag || u.username; } catch {}
-    lines.push(`• **${name}** — \`${item.id}\`\n  ${ent.formatDuration(item.grant.duration || "legacy")} · ${item.grant.expiresAt == null ? "Lifetime" : "expires " + date(item.grant.expiresAt)}`);
+    const active = item.grant.expiresAt == null || Number(item.grant.expiresAt) > Date.now();
+    lines.push(`• **${name}** — \`${item.id}\`\n  **${active ? "Active" : "Expired"}** · ${ent.formatDuration(item.grant.duration || "legacy")}\n  Activated: ${date(item.grant.grantedAt)} · ${item.grant.expiresAt == null ? "Lifetime" : "Expires: " + date(item.grant.expiresAt)}`);
   }
   const pageSize = 8;
   const pages = [];
   for (let i = 0; i < lines.length; i += pageSize) pages.push(lines.slice(i, i + pageSize));
-  if (!pages.length) pages.push(["No active members found."]);
+  if (!pages.length) pages.push(["No members found."]);
   let page = 0;
-  const make = () => ({ embeds: [embed(`${TYPES[type].label} members`, pages[page].join("\n\n")).setFooter({ text: `${rows.length} active · Page ${page + 1}/${pages.length}` })],
+  const make = () => ({ embeds: [embed(`${TYPES[type].label} members`, pages[page].join("\n\n")).setFooter({ text: `${rows.length} members · Page ${page + 1}/${pages.length}` })],
     components: pages.length > 1 ? [new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("fare_ent_prev").setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page === 0),
       new ButtonBuilder().setCustomId("fare_ent_next").setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page === pages.length - 1),
