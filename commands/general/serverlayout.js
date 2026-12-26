@@ -99,7 +99,8 @@ module.exports = {
             return message.reply("I also need **Manage Roles** permission to create the reference roles.");
         }
 
-        const totalChannels = guild.channels.cache.size;\n        const totalRolesToCreate = ROLES.length;
+        const totalChannels = guild.channels.cache.size;
+        const totalRolesToCreate = ROLES.length;
         const totalToCreate = LAYOUT.reduce((sum, category) => sum + 1 + category.channels.length, 0);
         const dmEmbed = new EmbedBuilder()
             .setColor(0x2B2D31)
