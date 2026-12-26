@@ -122,7 +122,23 @@ async function ownerDm(message) {
   if (action === "info" && /^\d{17,20}$/.test(parts[2] || "")) return showInfo(message, type, parts[2]);
   if (action === "remove" && /^\d{17,20}$/.test(parts[2] || "")) {
     const userId = parts[2];
-    await db.delete(grantKey(type, userId));
+    const key = grantKey(type, userId);
+    const existing = await db.get(key);
+    const active = existing === true ||
+      Boolean(existing && typeof existing === "object" && !Array.isArray(existing) &&
+        Object.prototype.hasOwnProperty.call(existing, "expiresAt") &&
+        (existing.expiresAt === null ||
+          (Number.isFinite(Number(existing.expiresAt)) && Number(existing.expiresAt) > Date.now())));
+
+    if (!active) {
+      const status = existing ? "The saved entitlement is already expired or inactive." : "This user has no saved grant for this entitlement.";
+      await message.reply({
+        embeds: [embed("No active access found", `Cannot remove **${TYPES[type].label}** access for <@${userId}> (\\`${userId}\\`).\\n\\n${status}\\n\\nNo changes were made and no removal DM was sent.`)]
+      });
+      return true;
+    }
+
+    await db.delete(key);
     let dmSent = false;
     try {
       const user = await message.client.users.fetch(userId);
