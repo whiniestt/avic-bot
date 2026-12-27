@@ -71,7 +71,8 @@ function drawField(ctx, label, value, x, y, maxWidth, accent) {
 async function renderProfile(user, member, data, section, stats, voiceSeconds, requester, badges = []) {
     const canvas = createCanvas(WIDTH, HEIGHT);
     const ctx = canvas.getContext("2d");
-    const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#1E3049";
+    const rawTheme = String(data.theme || "").trim().replace(/^#/, "");
+    const accent = /^[0-9a-f]{6}$/i.test(rawTheme) ? `#${rawTheme.toUpperCase()}` : "#1E3049";
 
     // Unified pure-black canvas across every profile section.
     ctx.fillStyle = "#000000";
@@ -89,7 +90,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
                 const scale = Math.max((WIDTH - 56) / banner.width, 210 / banner.height);
                 const w = banner.width * scale;
                 const h = banner.height * scale;
-                ctx.globalAlpha = 0.30;
+                ctx.globalAlpha = 0.72;
                 ctx.drawImage(banner, 28 + ((WIDTH - 56) - w) / 2, 28 + (210 - h) / 2, w, h);
                 ctx.restore();
             }
@@ -98,7 +99,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
 
     // Header overlay.
     roundedRect(ctx, 28, 28, WIDTH - 56, 210, 24);
-    ctx.fillStyle = "rgba(0,0,0,0.88)";
+    ctx.fillStyle = "rgba(0,0,0,0.48)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,0.10)";
     ctx.lineWidth = 1.5;
