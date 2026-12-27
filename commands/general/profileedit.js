@@ -45,15 +45,6 @@ module.exports = {
 
         const collector = msg.createMessageComponentCollector({ time: 300000 });
 
-        collector.on("collect", async interaction => {
-            if (interaction.user.id !== message.author.id) {
-                return interaction.reply({
-                    content: "This menu isn't yours.",
-                    ephemeral: true
-                });
-            }
-        });
-
         collector.on("end", async () => {
             try {
                 const disabledRow = new ActionRowBuilder().addComponents(
