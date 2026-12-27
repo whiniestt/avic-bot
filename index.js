@@ -868,19 +868,16 @@ if (matchedPrefix) {
                 client
             );
 
-            // Seasonal badge reminder follows successful prefix and no-prefix commands.
+            // Show claim status after successful prefix and no-prefix commands.
             if (matchedPrefix || isNoPrefix) {
+                const christmasClaim = await db.get(`seasonal_badge_christmas_${message.author.id}`);
+                const reminderText = christmasClaim
+                    ? "-# **🎄 CHRISTMAS 2026**\n**You've already claimed the Christmas 2026 badge!**\n\nYour seasonal badge is available in your Fare profile.\n\n-# <:arrow:1514699753462566953> You only need to claim it once.\n-# <:arrow:1514699753462566953> Thanks for taking part!"
+                    : "-# **🎄 CHRISTMAS 2026**\n**Don't miss the Christmas 2026 badge!**\n\nUse **/christmas2026** to claim your limited-time badge.\n\n-# <:arrow:1514699753462566953> You must be a member of the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it.\n-# <:arrow:1514699753462566953> Event closes <t:1798551240:R>.";
+
                 const christmasReminder = new ContainerBuilder()
                     .setAccentColor(0xD3D3D3)
-                    .addTextDisplayComponents(
-                        new TextDisplayBuilder().setContent(
-                            "-# **🎄 CHRISTMAS 2026**\n" +
-                            "**Don't miss the Christmas 2026 badge!**\n\n" +
-                            "Use **/christmas2026** to claim your limited-time badge.\n\n" +
-                            "-# <:arrow:1514699753462566953> You must be a member of the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it.\n" +
-                            "-# <:arrow:1514699753462566953> Event closes <t:1798551240:R>."
-                        )
-                    );
+                    .addTextDisplayComponents(new TextDisplayBuilder().setContent(reminderText));
 
                 const reminderMessage = await message.reply({
                     components: [christmasReminder],
