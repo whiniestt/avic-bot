@@ -63,19 +63,23 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
     const ctx = canvas.getContext("2d");
     const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#D3D3D3";
 
-    const bg = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-    bg.addColorStop(0, "#17191F");
-    bg.addColorStop(0.55, "#0D0F14");
-    bg.addColorStop(1, "#08090C");
+    const bg = section === "badges" ? "#050505" : ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+    if (section !== "badges") {
+        bg.addColorStop(0, "#17191F");
+        bg.addColorStop(0.55, "#0D0F14");
+        bg.addColorStop(1, "#08090C");
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // Soft ambient accent lighting.
-    const glow = ctx.createRadialGradient(950, 80, 10, 950, 80, 600);
-    glow.addColorStop(0, accent + "35");
-    glow.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    if (section !== "badges") {
+        const glow = ctx.createRadialGradient(950, 80, 10, 950, 80, 600);
+        glow.addColorStop(0, accent + "35");
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
 
     // Optional user banner as a subtle cover strip.
     if (data.banner) {
@@ -173,51 +177,64 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             drawField(ctx, item[0], item[1] || "Not connected", 62 + col * 540, 380 + row * 92, 470, accent);
         });
     } else if (section === "badges") {
+        roundedRect(ctx, 28, 260, WIDTH - 56, 400, 22);
+        ctx.fillStyle = "#0B0B0B";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.075)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
         ctx.font = "bold 25px sans-serif";
         ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("Fare Badges", 62, 305);
-        ctx.font = "500 14px sans-serif";
+        ctx.fillText("All Badges", 54, 306);
+        ctx.font = "500 13px sans-serif";
         ctx.fillStyle = "rgba(255,255,255,0.48)";
-        ctx.fillText("Unlocked badges are highlighted; the rest are shown as locked.", 62, 330);
+        ctx.fillText("Fare community achievements", 54, 329);
+
         const catalog = [
-            { name: "Fare Premium", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
-            { name: "Server Premium", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
-            { name: "OG", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
-            { name: "Owner", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
-            { name: "Staff", file: "01_tools.png", unlocked: isBotOwner(user.id) },
-            { name: "Donor", file: "02_money_gear.png", unlocked: isBotOwner(user.id) },
-            { name: "Contributor", file: "11_silver_medal.png", unlocked: isBotOwner(user.id) },
-            { name: "Bug Hunter", file: "04_bug.png", unlocked: isBotOwner(user.id) },
-            { name: "Verified", file: "05_verified_badge.png", unlocked: isBotOwner(user.id) },
-            { name: "Server Booster", file: "06_fire.png", unlocked: isBotOwner(user.id) },
-            { name: "Winner", file: "03_trophy.png", unlocked: isBotOwner(user.id) },
-            { name: "Helper", file: "09_light_bulb.png", unlocked: isBotOwner(user.id) },
-            { name: "Loyal Member", file: "15_orange_medal.png", unlocked: isBotOwner(user.id) },
-            { name: "The Million", file: "08_party_popper.png", unlocked: isBotOwner(user.id) },
-            { name: "Gifter", file: "14_gift.png", unlocked: isBotOwner(user.id) }
+            { name: "Fare Premium", desc: "Active personal Premium.", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
+            { name: "Server Premium", desc: "Own a Server Premium server.", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
+            { name: "OG", desc: "An early supporter of Fare.", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
+            { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
+            { name: "Staff", desc: "Be part of the Fare staff team.", file: "01_tools.png", unlocked: isBotOwner(user.id) },
+            { name: "Donor", desc: "Support Fare financially.", file: "02_money_gear.png", unlocked: isBotOwner(user.id) },
+            { name: "Contributor", desc: "Make a meaningful contribution.", file: "11_silver_medal.png", unlocked: isBotOwner(user.id) },
+            { name: "Bug Hunter", desc: "Report a verified bug.", file: "04_bug.png", unlocked: isBotOwner(user.id) },
+            { name: "Verified", desc: "Get verified by Fare.", file: "05_verified_badge.png", unlocked: isBotOwner(user.id) },
+            { name: "Server Booster", desc: "Boost the Fare support server.", file: "06_fire.png", unlocked: isBotOwner(user.id) },
+            { name: "Winner", desc: "Win a Fare-hosted event.", file: "03_trophy.png", unlocked: isBotOwner(user.id) },
+            { name: "Helper", desc: "Help members in the community.", file: "09_light_bulb.png", unlocked: isBotOwner(user.id) },
+            { name: "Loyal Member", desc: "Reach a community activity milestone.", file: "15_orange_medal.png", unlocked: isBotOwner(user.id) },
+            { name: "The Million", desc: "Special community milestone.", file: "08_party_popper.png", unlocked: isBotOwner(user.id) },
+            { name: "Gifter", desc: "Gift a Fare product to another user.", file: "14_gift.png", unlocked: isBotOwner(user.id) }
         ];
-        const cardW = 340, cardH = 52, gapX = 18, gapY = 7;
+        const cardW = 260, cardH = 68, gapX = 14, gapY = 10;
         for (let i = 0; i < catalog.length; i++) {
             const badge = catalog[i];
-            const col = i % 3, row = Math.floor(i / 3);
-            const x = 62 + col * (cardW + gapX), y = 350 + row * (cardH + gapY);
+            const col = i % 4, row = Math.floor(i / 4);
+            const x = 54 + col * (cardW + gapX), y = 350 + row * (cardH + gapY);
             roundedRect(ctx, x, y, cardW, cardH, 12);
-            ctx.fillStyle = badge.unlocked ? "rgba(255,255,255,0.105)" : "rgba(255,255,255,0.035)";
+            ctx.fillStyle = badge.unlocked ? "#191919" : "#111111";
             ctx.fill();
-            ctx.strokeStyle = badge.unlocked ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.075)";
+            ctx.strokeStyle = badge.unlocked ? "rgba(255,255,255,0.17)" : "rgba(255,255,255,0.055)";
             ctx.lineWidth = 1;
             ctx.stroke();
             try {
                 const icon = await loadImage(path.join(process.cwd(), "assets", "badges", badge.file));
                 ctx.save();
-                ctx.globalAlpha = badge.unlocked ? 1 : 0.32;
-                ctx.drawImage(icon, x + 9, y + 6, 40, 40);
+                ctx.globalAlpha = badge.unlocked ? 1 : 0.30;
+                ctx.drawImage(icon, x + 10, y + 11, 44, 44);
                 ctx.restore();
             } catch (error) {
                 console.error("[PROFILE] Badge icon failed:", badge.file, error.message);
             }
-            fitText(ctx, badge.name, x + 60, y + 23, 266, 14, "bold", badge.unlocked ? "#FFFFFF" : "rgba(255,255,255,0.62)");
-            fitText(ctx, badge.unlocked ? "UNLOCKED" : "LOCKED", x + 60, y + 40, 266, 9, "600", badge.unlocked ? "#B9E8C5" : "rgba(255,255,255,0.35)");
+            fitText(ctx, badge.name, x + 64, y + 29, 185, 14, "bold", badge.unlocked ? "#FFFFFF" : "rgba(255,255,255,0.62)");
+            fitText(ctx, badge.desc, x + 64, y + 47, 185, 9, "500", "rgba(255,255,255,0.48)");
+            if (badge.unlocked) {
+                ctx.font = "bold 8px sans-serif";
+                ctx.fillStyle = "#A9DDB8";
+                ctx.fillText("UNLOCKED", x + 64, y + 60);
+            }
         }
     } else {
         ctx.font = "bold 25px sans-serif";
