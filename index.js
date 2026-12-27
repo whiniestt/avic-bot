@@ -868,6 +868,14 @@ if (matchedPrefix) {
                 client
             );
 
+            // Seasonal badge reminder follows successful prefix and no-prefix commands.
+            if (matchedPrefix || isNoPrefix) {
+                await message.reply({
+                    content: `🎄 Don't miss the **Christmas 2026** badge! Use **/christmas2026** and join the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it. The event closes <t:1798551240:R>.`,
+                    allowedMentions: { parse: [], repliedUser: false }
+                }).catch(() => {});
+            }
+
         } catch (err) {
             console.error(
                 "COMMAND ERROR:",
