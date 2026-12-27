@@ -10,18 +10,18 @@ module.exports = {
 
     async execute(message, args, client) {
         if (Date.now() >= EXPIRES_AT) {
-            return message.reply("The Christmas badge event has ended. This seasonal badge can no longer be claimed.");
+            return message.reply("The Christmas 2026 badge event has ended. This seasonal badge can no longer be claimed.");
         }
 
         const existing = await db.get(`seasonal_badge_christmas_${message.author.id}`);
         if (existing) {
-            return message.reply("You already own the **Christmas** badge. Check it in your profile.");
+            return message.reply("You already own the **Christmas 2026** badge. Check it in your profile.");
         }
 
         const embed = new EmbedBuilder()
             .setColor(0xD3D3D3)
-            .setTitle("🎄 Christmas Badge")
-            .setDescription("Claim the limited Christmas badge before the event ends.\n\n**Requirements**\n• Join the Fare Support Server.\n• Claim it before the event closes <t:1798551240:R>.")
+            .setTitle("🎄 Christmas 2026 Badge")
+            .setDescription("Claim the limited Christmas 2026 badge before the event ends.\n\n**Requirements**\n• Join the Fare Support Server.\n• Claim it before the event closes <t:1798551240:R>.")
             .setFooter({ text: "One claim per user · Seasonal badge" });
 
         const row = new ActionRowBuilder().addComponents(
