@@ -18,7 +18,7 @@ module.exports = {
         const embed = new EmbedBuilder()
             .setColor(0x2B2D31)
             .setTitle("Fare Premium")
-            .setDescription("Unlock Premium features with a redemption code.\n\nPress the button below and enter your code.");
+            .setDescription("Unlock Premium features with a redemption code.\\n\\nPress the button below and enter your code.\\n\\nWant to purchase your own Premium? [Purchase it in our Support Server](https://discord.gg/rgvaneUnDe).");
         return interaction.reply({ embeds: [embed], components: [row] });
     }
 };
