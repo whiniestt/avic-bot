@@ -178,7 +178,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         });
     } else if (section === "badges") {
         roundedRect(ctx, 28, 260, WIDTH - 56, 400, 22);
-        ctx.fillStyle = "#0B0B0B";
+        ctx.fillStyle = "#000000";
         ctx.fill();
         ctx.strokeStyle = "rgba(255,255,255,0.075)";
         ctx.lineWidth = 1.5;
