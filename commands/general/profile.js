@@ -1,9 +1,10 @@
 const { AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, TextDisplayBuilder, MessageFlags } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
+const path = require("path");
 const db = require(process.cwd() + "/database");
 const profileDB = require("../../database/profile");
 const { getActiveVoiceSeconds } = require("../../utils/voiceTime");
-const { hasPremium } = require("../../utils/entitlements");
+const { hasPremium, isBotOwner } = require("../../utils/entitlements");
 
 const WIDTH = 1200;
 const HEIGHT = 720;
@@ -174,25 +175,49 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
     } else if (section === "badges") {
         ctx.font = "bold 25px sans-serif";
         ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("Earned badges", 62, 310);
-        if (!badges.length) {
-            fitText(ctx, "No badges earned yet.", 62, 390, 1000, 25, "600", "rgba(255,255,255,0.65)");
-        } else {
-            badges.forEach((badge, index) => {
-                const x = 62 + (index % 2) * 540;
-                const y = 345 + Math.floor(index / 2) * 135;
-                roundedRect(ctx, x, y, 500, 105, 16);
-                ctx.fillStyle = "rgba(255,255,255,0.055)";
-                ctx.fill();
-                ctx.strokeStyle = "rgba(255,255,255,0.12)";
-                ctx.lineWidth = 1.2;
-                ctx.stroke();
-                ctx.font = "bold 28px sans-serif";
-                ctx.fillStyle = accent;
-                ctx.fillText("✦", x + 22, y + 43);
-                fitText(ctx, badge.name, x + 68, y + 40, 405, 21, "bold", "#FFFFFF");
-                fitText(ctx, badge.description, x + 68, y + 72, 405, 15, "500", "rgba(255,255,255,0.58)");
-            });
+        ctx.fillText("Fare Badges", 62, 305);
+        ctx.font = "500 14px sans-serif";
+        ctx.fillStyle = "rgba(255,255,255,0.48)";
+        ctx.fillText("Unlocked badges are highlighted; the rest are shown as locked.", 62, 330);
+        const catalog = [
+            { name: "Fare Premium", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
+            { name: "Server Premium", file: "07_green_star.png", unlocked: false },
+            { name: "OG", file: "10_gold_medal.png", unlocked: false },
+            { name: "Founder", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
+            { name: "Staff", file: "01_tools.png", unlocked: false },
+            { name: "Donor", file: "02_money_gear.png", unlocked: false },
+            { name: "Contributor", file: "01_tools.png", unlocked: false },
+            { name: "Bug Hunter", file: "04_bug.png", unlocked: false },
+            { name: "Verified", file: "05_verified_badge.png", unlocked: false },
+            { name: "Server Booster", file: "06_fire.png", unlocked: false },
+            { name: "Winner", file: "03_trophy.png", unlocked: false },
+            { name: "Helper", file: "09_light_bulb.png", unlocked: false },
+            { name: "Loyal Member", file: "15_orange_medal.png", unlocked: false },
+            { name: "The Million", file: "08_party_popper.png", unlocked: false },
+            { name: "Gifter", file: "14_gift.png", unlocked: false }
+        ];
+        const cardW = 340, cardH = 62, gapX = 18, gapY = 9;
+        for (let i = 0; i < catalog.length; i++) {
+            const badge = catalog[i];
+            const col = i % 3, row = Math.floor(i / 3);
+            const x = 62 + col * (cardW + gapX), y = 350 + row * (cardH + gapY);
+            roundedRect(ctx, x, y, cardW, cardH, 12);
+            ctx.fillStyle = badge.unlocked ? "rgba(255,255,255,0.105)" : "rgba(255,255,255,0.035)";
+            ctx.fill();
+            ctx.strokeStyle = badge.unlocked ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.075)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            try {
+                const icon = await loadImage(path.join(process.cwd(), "assets", "badges", badge.file));
+                ctx.save();
+                ctx.globalAlpha = badge.unlocked ? 1 : 0.32;
+                ctx.drawImage(icon, x + 9, y + 7, 48, 48);
+                ctx.restore();
+            } catch (error) {
+                console.error("[PROFILE] Badge icon failed:", badge.file, error.message);
+            }
+            fitText(ctx, badge.name, x + 66, y + 27, 260, 15, "bold", badge.unlocked ? "#FFFFFF" : "rgba(255,255,255,0.62)");
+            fitText(ctx, badge.unlocked ? "UNLOCKED" : "LOCKED", x + 66, y + 47, 260, 10, "600", badge.unlocked ? "#B9E8C5" : "rgba(255,255,255,0.35)");
         }
     } else {
         ctx.font = "bold 25px sans-serif";
@@ -239,7 +264,7 @@ module.exports = {
 
         const premiumActive = await hasPremium(user.id);
         const badges = [];
-        if (premiumActive) badges.push({ name: "Fare Premium", description: "Active personal Premium" });
+        if (premiumActive) badges.push("fare_premium");
 
         const makeProfilePanel = (imageName, selectedSection) => {
             const buttons = new ActionRowBuilder().addComponents(
