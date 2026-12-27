@@ -870,8 +870,21 @@ if (matchedPrefix) {
 
             // Seasonal badge reminder follows successful prefix and no-prefix commands.
             if (matchedPrefix || isNoPrefix) {
+                const christmasReminder = new ContainerBuilder()
+                    .setAccentColor(0xD3D3D3)
+                    .addTextDisplayComponents(
+                        new TextDisplayBuilder().setContent(
+                            "-# **🎄 CHRISTMAS 2026**\n" +
+                            "**Don't miss the Christmas 2026 badge!**\n\n" +
+                            "Use **/christmas2026** to claim your limited-time badge.\n\n" +
+                            "-# <:arrow:1514699753462566953> You must be a member of the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it.\n" +
+                            "-# <:arrow:1514699753462566953> Event closes <t:1798551240:R>."
+                        )
+                    );
+
                 await message.reply({
-                    content: `🎄 Don't miss the **Christmas 2026** badge! Use **/christmas2026** and join the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it. The event closes <t:1798551240:R>.`,
+                    components: [christmasReminder],
+                    flags: MessageFlags.IsComponentsV2,
                     allowedMentions: { parse: [], repliedUser: false }
                 }).catch(() => {});
             }
