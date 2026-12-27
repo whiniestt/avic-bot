@@ -30,10 +30,10 @@ function roundedRect(ctx, x, y, width, height, radius = 22) {
 
 function panel(ctx, x, y, width, height, accent) {
     roundedRect(ctx, x, y, width, height, 22);
-    ctx.fillStyle = "rgba(255,255,255,0.055)";
+    ctx.fillStyle = "#000000";
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "rgba(255,255,255,0.11)";
+    ctx.strokeStyle = "rgba(255,255,255,0.10)";
     ctx.stroke();
     ctx.fillStyle = accent;
     roundedRect(ctx, x + 1, y + 1, 4, height - 2, 3);
@@ -63,23 +63,9 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
     const ctx = canvas.getContext("2d");
     const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#1E3049";
 
-    const bg = section === "badges" ? "#050505" : ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-    if (section !== "badges") {
-        bg.addColorStop(0, "#17191F");
-        bg.addColorStop(0.55, "#0D0F14");
-        bg.addColorStop(1, "#08090C");
-    }
-    ctx.fillStyle = bg;
+    // Unified pure-black canvas across every profile section.
+    ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-    // Soft ambient accent lighting.
-    if (section !== "badges") {
-        const glow = ctx.createRadialGradient(950, 80, 10, 950, 80, 600);
-        glow.addColorStop(0, accent + "35");
-        glow.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    }
 
     // Optional user banner as a subtle cover strip.
     if (data.banner) {
@@ -102,7 +88,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
 
     // Header overlay.
     roundedRect(ctx, 28, 28, WIDTH - 56, 210, 24);
-    ctx.fillStyle = "rgba(5,6,9,0.58)";
+    ctx.fillStyle = "rgba(0,0,0,0.88)";
     ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,0.10)";
     ctx.lineWidth = 1.5;
