@@ -144,7 +144,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
     ctx.fillText(sectionLabel, WIDTH - 66, 91);
     ctx.textAlign = "left";
 
-    panel(ctx, 28, 260, WIDTH - 56, 400, accent);
+    if (section !== "badges") panel(ctx, 28, 260, WIDTH - 56, 400, accent);
 
     if (section === "about") {
         ctx.font = "bold 25px sans-serif";
@@ -192,10 +192,10 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         ctx.fillText("Fare community achievements", 54, 329);
 
         const catalog = [
+            { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
             { name: "Fare Premium", desc: "Active personal Premium.", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
             { name: "Server Premium", desc: "Own a Server Premium server.", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
             { name: "OG", desc: "An early supporter of Fare.", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
-            { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
             { name: "Staff", desc: "Be part of the Fare staff team.", file: "01_tools.png", unlocked: isBotOwner(user.id) },
             { name: "Donor", desc: "Support Fare financially.", file: "02_money_gear.png", unlocked: isBotOwner(user.id) },
             { name: "Contributor", desc: "Make a meaningful contribution.", file: "11_silver_medal.png", unlocked: isBotOwner(user.id) },
