@@ -48,7 +48,7 @@ module.exports = {
 
       for (const [userId, data] of counts) {
         const icon = data.isBot
-          ? "<:bot1:1514699532686852222>"
+          ? "<:bot1:1514699532686852227>"
           : "<:member1:1514699741282304061>";
         // Keep the mention visible, but suppress all notifications.
         summaryLines.push(`${icon} **<@${userId}> :** \`${data.count}\``);
