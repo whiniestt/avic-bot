@@ -18,7 +18,7 @@ module.exports = {
         const embed = new EmbedBuilder()
             .setColor(0x2B2D31)
             .setTitle("Fare No Prefix")
-            .setDescription("Use Fare commands without typing the prefix.\\n\\nPress the button below and enter your code.\\n\\nWant to purchase your own No Prefix? [Purchase it in our Support Server](https://discord.gg/rgvaneUnDe).");
+            .setDescription("Use Fare commands without typing the prefix.\n\nPress the button below and enter your code.\n\nWant to purchase your own No Prefix? [Purchase it in our Support Server](https://discord.gg/rgvaneUnDe).");
         return interaction.reply({ embeds: [embed], components: [row] });
     }
 };
