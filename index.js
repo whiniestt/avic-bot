@@ -871,7 +871,7 @@ if (matchedPrefix) {
             // Seasonal badge reminder is shown only after prefix-based commands.
             if (matchedPrefix) {
                 const notice = await message.reply({
-                    content: `🎄 The Christmas badge is available for a limited time! Use \`${matchedPrefix}claim\` and join the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it. The event closes <t:1798551240:R>.`,
+                    content: `🎄 The Christmas 2026 badge is available for a limited time! Use \`${matchedPrefix}claim\` and join the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it. The event closes <t:1798551240:R>.`,
                     allowedMentions: { parse: [], repliedUser: false }
                 }).catch(() => null);
             }
