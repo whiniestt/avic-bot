@@ -3,22 +3,24 @@ const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, Embed
 module.exports = {
     data: new SlashCommandBuilder()
         .setName("premium")
-        .setDescription("Redeem a Fare Premium code."),
+        .setDescription("Explore and redeem Fare Premium and No Prefix."),
     async execute(interaction) {
         const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder()
-                .setCustomId("fare_ent_open:premium")
-                .setLabel("Premium")
-                .setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder()
-                .setCustomId(`fare_ent_delete_message:${interaction.user.id}`)
-                .setEmoji("<:delete:1533526007112400956>")
-                .setStyle(ButtonStyle.Secondary)
+            new ButtonBuilder().setCustomId("fare_ent_open:premium").setLabel("User Premium").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setLabel("Server Premium").setStyle(ButtonStyle.Link).setURL("https://discord.gg/rgvaneUnDe"),
+            new ButtonBuilder().setCustomId("fare_ent_open:noprefix").setLabel("No Prefix").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("fare_ent_benefits").setLabel("Benefits").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId(`fare_ent_delete_message:${interaction.user.id}`).setEmoji("<:delete:1533526007112400956>").setStyle(ButtonStyle.Secondary)
         );
         const embed = new EmbedBuilder()
             .setColor(0x2B2D31)
-            .setTitle("Fare Premium")
-            .setDescription("Unlock Premium features with a redemption code.\n\nPress the button below and enter your code.\n\nWant to purchase your own Premium? [Purchase it in our Support Server](https://discord.gg/rgvaneUnDe).");
-        return interaction.reply({ embeds: [embed], components: [row] });
+            .setTitle("Fare • Premium")
+            .setDescription(
+                "-# **USER / UNIVERSAL PREMIUM**\nYour personal Premium access follows you across servers.\n\n" +
+                "-# **SERVER PREMIUM**\nPremium perks for your server, managed separately from personal access.\n\n" +
+                "-# **NO PREFIX**\nUse Fare commands without typing the prefix.\n\n" +
+                "-# Choose an option below. For Server Premium, contact us in the [Support Server](https://discord.gg/rgvaneUnDe)."
+            );
+        return interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
     }
 };
