@@ -26,7 +26,7 @@ module.exports = {
 
         const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
-                .setCustomId(`claim_christmas:${message.author.id}`)
+                .setCustomId("claim_christmas")
                 .setLabel("Claim Badge")
                 .setStyle(ButtonStyle.Success)
                 .setEmoji("🎄")
@@ -36,10 +36,7 @@ module.exports = {
         const collector = prompt.createMessageComponentCollector({ time: Math.max(1000, EXPIRES_AT - Date.now()) });
 
         collector.on("collect", async interaction => {
-            if (interaction.customId !== `claim_christmas:${message.author.id}`) return;
-            if (interaction.user.id !== message.author.id) {
-                return interaction.reply({ content: "This claim button belongs to the person who ran the command.", ephemeral: true });
-            }
+            if (interaction.customId !== "claim_christmas") return;
             if (Date.now() >= EXPIRES_AT) {
                 return interaction.update({ content: "The Christmas badge event has ended.", embeds: [], components: [] });
             }
