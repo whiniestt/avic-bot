@@ -15,7 +15,7 @@ module.exports = {
     }
     cooldown.set(message.author.id, now);
 
-    const commandWord = message.content.trim().split(/\\s+/)[0]
+    const commandWord = message.content.trim().split(/\s+/)[0]
       .replace(/^[^a-zA-Z0-9]+/, "")
       .toLowerCase();
     const isBotMode =
@@ -55,7 +55,7 @@ module.exports = {
       }
 
       const summary = await message.channel.send({
-        content: summaryLines.join("\\n"),
+        content: summaryLines.join("\n"),
         allowedMentions: { parse: [], users: [], roles: [], repliedUser: false }
       });
 
