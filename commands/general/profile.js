@@ -235,8 +235,8 @@ module.exports = {
             if (selectedSection === "badges") {
                 container.addTextDisplayComponents(
                     new TextDisplayBuilder().setContent(
-                        `## Badges · ${user.globalName || user.username}\\n` +
-                        (badges.length ? badges.join("\\n") : "No badges earned yet.")
+                        `## Badges · ${user.globalName || user.username}\n` +
+                        (badges.length ? badges.join("\n") : "No badges earned yet.")
                     )
                 );
             }
