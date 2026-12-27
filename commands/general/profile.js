@@ -61,7 +61,7 @@ function drawField(ctx, label, value, x, y, maxWidth, accent) {
 async function renderProfile(user, member, data, section, stats, voiceSeconds, requester, badges = []) {
     const canvas = createCanvas(WIDTH, HEIGHT);
     const ctx = canvas.getContext("2d");
-    const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#1e3049";
+    const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#1E3049";
 
     const bg = section === "badges" ? "#050505" : ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
     if (section !== "badges") {
