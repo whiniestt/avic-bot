@@ -227,8 +227,18 @@ if (interaction.customId === "dm_off") {
                 return interaction.editReply(managePayload(result.giveaway, messageId));
             }
 
-            // ABOUT MODAL
-            if (interaction.customId === "about_edit") {
+            // PROFILE EDIT MENU BUTTONS
+            const profileEditAction = interaction.customId.match(/^(about_edit|social_edit):(\d+)$/);
+            if (profileEditAction) {
+                if (interaction.user.id !== profileEditAction[2]) {
+                    return interaction.reply({
+                        content: "This menu isn't yours.",
+                        ephemeral: true
+                    });
+                }
+
+                // ABOUT MODAL
+                if (profileEditAction[1] === "about_edit") {
 
                 const modal = new ModalBuilder()
                     .setCustomId("profile_about")
@@ -276,8 +286,8 @@ if (interaction.customId === "dm_off") {
                 return interaction.showModal(modal);
             }
 
-        // SOCIAL MODAL
-            if (interaction.customId === "social_edit") {
+                // SOCIAL MODAL
+                if (profileEditAction[1] === "social_edit") {
 
                 const modal = new ModalBuilder()
                     .setCustomId("profile_social")
