@@ -868,27 +868,28 @@ if (matchedPrefix) {
                 client
             );
 
-            // Show claim status after successful prefix and no-prefix commands.
+            // Show the Christmas badge reminder only to users who have not claimed it.
             if (matchedPrefix || isNoPrefix) {
                 const christmasClaim = await db.get(`seasonal_badge_christmas_${message.author.id}`);
-                const reminderText = christmasClaim
-                    ? "-# **🎄 CHRISTMAS 2026**\n**You've already claimed the Christmas 2026 badge!**\n\nYour seasonal badge is available in your Fare profile.\n\n-# <:arrow:1514699753462566953> You only need to claim it once.\n-# <:arrow:1514699753462566953> Thanks for taking part!"
-                    : "-# **🎄 CHRISTMAS 2026**\n**Don't miss the Christmas 2026 badge!**\n\nUse **/christmas2026** to claim your limited-time badge.\n\n-# <:arrow:1514699753462566953> You must be a member of the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it.\n-# <:arrow:1514699753462566953> Event closes <t:1798551240:R>.";
 
-                const christmasReminder = new ContainerBuilder()
-                    .setAccentColor(0xD3D3D3)
-                    .addTextDisplayComponents(new TextDisplayBuilder().setContent(reminderText));
+                if (!christmasClaim) {
+                    const christmasReminder = new ContainerBuilder()
+                        .setAccentColor(0xD3D3D3)
+                        .addTextDisplayComponents(new TextDisplayBuilder().setContent(
+                            "-# **🎄 CHRISTMAS 2026**\\n**Don't miss the Christmas 2026 badge!**\\n\\nUse **/christmas2026** to claim your limited-time badge.\\n\\n-# <:arrow:1514699753462566953> You must be a member of the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it.\\n-# <:arrow:1514699753462566953> Event closes <t:1798551240:R>."
+                        ));
 
-                const reminderMessage = await message.reply({
-                    components: [christmasReminder],
-                    flags: MessageFlags.IsComponentsV2,
-                    allowedMentions: { parse: [], repliedUser: false }
-                }).catch(() => null);
+                    const reminderMessage = await message.reply({
+                        components: [christmasReminder],
+                        flags: MessageFlags.IsComponentsV2,
+                        allowedMentions: { parse: [], repliedUser: false }
+                    }).catch(() => null);
 
-                if (reminderMessage) {
-                    setTimeout(() => {
-                        reminderMessage.delete().catch(() => {});
-                    }, 5 * 60 * 1000);
+                    if (reminderMessage) {
+                        setTimeout(() => {
+                            reminderMessage.delete().catch(() => {});
+                        }, 5 * 60 * 1000);
+                    }
                 }
             }
 
