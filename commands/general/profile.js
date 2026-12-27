@@ -45,7 +45,7 @@ function infoCard(ctx, x, y, width, height, label, value, accent, valueSize = 21
     ctx.strokeStyle = "rgba(255,255,255,0.12)";
     ctx.stroke();
     ctx.font = "bold 12px sans-serif";
-    ctx.fillStyle = accentText;
+    ctx.fillStyle = "#8FA9C8";
     ctx.fillText(String(label).toUpperCase(), x + 18, y + 25);
     fitText(ctx, value || "Not set", x + 18, y + 56, width - 36, valueSize, "600", "#F4F4F5");
 }
