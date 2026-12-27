@@ -882,11 +882,17 @@ if (matchedPrefix) {
                         )
                     );
 
-                await message.reply({
+                const reminderMessage = await message.reply({
                     components: [christmasReminder],
                     flags: MessageFlags.IsComponentsV2,
                     allowedMentions: { parse: [], repliedUser: false }
-                }).catch(() => {});
+                }).catch(() => null);
+
+                if (reminderMessage) {
+                    setTimeout(() => {
+                        reminderMessage.delete().catch(() => {});
+                    }, 5 * 60 * 1000);
+                }
             }
 
         } catch (err) {
