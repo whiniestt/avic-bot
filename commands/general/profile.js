@@ -1,8 +1,9 @@
-const { AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { AttachmentBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder, TextDisplayBuilder, MessageFlags } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const db = require(process.cwd() + "/database");
 const profileDB = require("../../database/profile");
 const { getActiveVoiceSeconds } = require("../../utils/voiceTime");
+const { hasPremium } = require("../../utils/entitlements");
 
 const WIDTH = 1200;
 const HEIGHT = 720;
@@ -213,28 +214,40 @@ module.exports = {
         const stats = await db.get(`stats.${user.id}`) || {};
         const voiceSeconds = (Number(stats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
 
-        const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder()
-                .setCustomId("about")
-                .setLabel("About")
-                .setEmoji("<:member2:1514699734038876343>")
-                .setStyle(ButtonStyle.Primary),
-            new ButtonBuilder()
-                .setCustomId("social")
-                .setLabel("Social")
-                .setEmoji("<:link:1514699706788221120>")
-                .setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder()
-                .setCustomId("stats")
-                .setLabel("Stats")
-                .setEmoji("<:info:1514699288674828310>")
-                .setStyle(ButtonStyle.Secondary)
-        );
+        const premiumActive = await hasPremium(user.id);
+        const badges = [];
+        if (premiumActive) badges.push("✦ **Fare Premium** — Active personal Premium");
+
+        const makeProfilePanel = (imageName, selectedSection) => {
+            const buttons = new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setCustomId("about").setLabel("About").setEmoji("<:member2:1514699734038876343>").setStyle(selectedSection === "about" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId("social").setLabel("Social").setEmoji("<:link:1514699706788221120>").setStyle(selectedSection === "social" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId("stats").setLabel("Stats").setEmoji("<:info:1514699288674828310>").setStyle(selectedSection === "stats" ? ButtonStyle.Primary : ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId("badges").setLabel("Badges").setEmoji("🏅").setStyle(selectedSection === "badges" ? ButtonStyle.Primary : ButtonStyle.Secondary)
+            );
+            const container = new ContainerBuilder()
+                .setAccentColor(0xD3D3D3)
+                .addMediaGalleryComponents(
+                    new MediaGalleryBuilder().addItems(
+                        new MediaGalleryItemBuilder().setURL(`attachment://${imageName}`)
+                    )
+                );
+            if (selectedSection === "badges") {
+                container.addTextDisplayComponents(
+                    new TextDisplayBuilder().setContent(
+                        `## Badges · ${user.globalName || user.username}\\n` +
+                        (badges.length ? badges.join("\\n") : "No badges earned yet.")
+                    )
+                );
+            }
+            return container.addActionRowComponents(buttons);
+        };
 
         const initialImage = await renderProfile(user, member, profile, "about", stats, voiceSeconds, message.author);
         const msg = await message.reply({
             files: [initialImage],
-            components: [row],
+            components: [makeProfilePanel("fare-profile.png", "about")],
+            flags: MessageFlags.IsComponentsV2,
             allowedMentions: { parse: [] }
         });
 
@@ -250,17 +263,18 @@ module.exports = {
 
             try {
                 const section = interaction.customId;
-                if (!["about", "social", "stats"].includes(section)) return;
+                if (!["about", "social", "stats", "badges"].includes(section)) return;
 
                 const freshProfile = await profileDB.get(user.id) || {};
                 const freshStats = await db.get(`stats.${user.id}`) || {};
                 const freshVoiceSeconds = (Number(freshStats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
-                const image = await renderProfile(user, member, freshProfile, section, freshStats, freshVoiceSeconds, message.author);
+                const image = await renderProfile(user, member, freshProfile, section === "badges" ? "about" : section, freshStats, freshVoiceSeconds, message.author);
 
                 await interaction.update({
                     files: [image],
                     attachments: [],
-                    components: [row],
+                    components: [makeProfilePanel("fare-profile.png", section)],
+                    flags: MessageFlags.IsComponentsV2,
                     allowedMentions: { parse: [] }
                 });
             } catch (error) {
@@ -273,12 +287,9 @@ module.exports = {
 
         collector.on("end", async () => {
             try {
-                const disabledRow = new ActionRowBuilder().addComponents(
-                    ButtonBuilder.from(row.components[0]).setDisabled(true),
-                    ButtonBuilder.from(row.components[1]).setDisabled(true),
-                    ButtonBuilder.from(row.components[2]).setDisabled(true)
-                );
-                await msg.edit({ components: [disabledRow] });
+                const disabledPanel = makeProfilePanel("fare-profile.png", "about");
+                disabledPanel.components[disabledPanel.components.length - 1].components.forEach(button => button.setDisabled(true));
+                await msg.edit({ components: [disabledPanel] });
             } catch {}
         });
     }
