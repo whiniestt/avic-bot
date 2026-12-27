@@ -40,7 +40,7 @@ const CATEGORIES = [
   {
     key: 'general', label: 'General', d: 'general', e: '<:member1:1514699741282304061>', title: 'General',
     sections: [
-      ['Basic Commands', L('afk|membercount|boostcount|joinedat|serverinfo|userinfo|channelinfo|roleinfo|avatar|banner|servericon|serverbanner|profile|claim|vote')],
+      ['Basic Commands', L('afk|membercount|boostcount|joinedat|serverinfo|userinfo|channelinfo|roleinfo|avatar|banner|servericon|serverbanner|profile|vote')],
       ['Bot Information', L('invite|stats|botinfo|ping|uptime|users|documentation|website|variables|purchase')],
       ['List Commands', L('list|list bots|list admins|list mods|list roles|list inrole|list early|list createdat|list bans|list invoice|list activedeveloper|list bughunters|list hypesquad|list pending|list channels|list users|list timeouts|list joinedat|list hasperms|list boosters|list emojis')]
     ]
