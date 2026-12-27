@@ -183,10 +183,10 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             { name: "Fare Premium", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
             { name: "Server Premium", file: "07_green_star.png", unlocked: false },
             { name: "OG", file: "10_gold_medal.png", unlocked: false },
-            { name: "Founder", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
+            { name: "Owner", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
             { name: "Staff", file: "01_tools.png", unlocked: false },
             { name: "Donor", file: "02_money_gear.png", unlocked: false },
-            { name: "Contributor", file: "01_tools.png", unlocked: false },
+            { name: "Contributor", file: "11_silver_medal.png", unlocked: false },
             { name: "Bug Hunter", file: "04_bug.png", unlocked: false },
             { name: "Verified", file: "05_verified_badge.png", unlocked: false },
             { name: "Server Booster", file: "06_fire.png", unlocked: false },
@@ -196,7 +196,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             { name: "The Million", file: "08_party_popper.png", unlocked: false },
             { name: "Gifter", file: "14_gift.png", unlocked: false }
         ];
-        const cardW = 340, cardH = 62, gapX = 18, gapY = 9;
+        const cardW = 340, cardH = 52, gapX = 18, gapY = 7;
         for (let i = 0; i < catalog.length; i++) {
             const badge = catalog[i];
             const col = i % 3, row = Math.floor(i / 3);
@@ -211,13 +211,13 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
                 const icon = await loadImage(path.join(process.cwd(), "assets", "badges", badge.file));
                 ctx.save();
                 ctx.globalAlpha = badge.unlocked ? 1 : 0.32;
-                ctx.drawImage(icon, x + 9, y + 7, 48, 48);
+                ctx.drawImage(icon, x + 9, y + 6, 40, 40);
                 ctx.restore();
             } catch (error) {
                 console.error("[PROFILE] Badge icon failed:", badge.file, error.message);
             }
-            fitText(ctx, badge.name, x + 66, y + 27, 260, 15, "bold", badge.unlocked ? "#FFFFFF" : "rgba(255,255,255,0.62)");
-            fitText(ctx, badge.unlocked ? "UNLOCKED" : "LOCKED", x + 66, y + 47, 260, 10, "600", badge.unlocked ? "#B9E8C5" : "rgba(255,255,255,0.35)");
+            fitText(ctx, badge.name, x + 60, y + 23, 266, 14, "bold", badge.unlocked ? "#FFFFFF" : "rgba(255,255,255,0.62)");
+            fitText(ctx, badge.unlocked ? "UNLOCKED" : "LOCKED", x + 60, y + 40, 266, 9, "600", badge.unlocked ? "#B9E8C5" : "rgba(255,255,255,0.35)");
         }
     } else {
         ctx.font = "bold 25px sans-serif";
