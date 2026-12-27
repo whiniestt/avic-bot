@@ -35,9 +35,19 @@ function panel(ctx, x, y, width, height, accent) {
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "rgba(255,255,255,0.10)";
     ctx.stroke();
-    ctx.fillStyle = accent;
-    roundedRect(ctx, x + 1, y + 1, 4, height - 2, 3);
+}
+
+function infoCard(ctx, x, y, width, height, label, value, accent, valueSize = 21) {
+    roundedRect(ctx, x, y, width, height, 14);
+    ctx.fillStyle = "#000000";
     ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.stroke();
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillStyle = accent;
+    ctx.fillText(String(label).toUpperCase(), x + 18, y + 25);
+    fitText(ctx, value || "Not set", x + 18, y + 56, width - 36, valueSize, "600", "#F4F4F5");
 }
 
 function fitText(ctx, value, x, y, maxWidth, size = 25, weight = "600", color = "#FFFFFF") {
@@ -136,16 +146,15 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         ctx.font = "bold 25px sans-serif";
         ctx.fillStyle = "#FFFFFF";
         ctx.fillText("About", 62, 310);
-        drawField(ctx, "Bio", data.bio || "Nothing here yet.", 62, 365, 1040, accent);
-        drawField(ctx, "Birthday", data.birthday || "Not set", 62, 465, 300, accent);
-        drawField(ctx, "Pronouns", data.pronouns || "Not set", 430, 465, 300, accent);
-
-        ctx.font = "bold 25px sans-serif";
+        infoCard(ctx, 54, 335, 1092, 82, "Bio", data.bio || "Nothing here yet.", accent, 20);
+        infoCard(ctx, 54, 435, 340, 82, "Birthday", data.birthday || "Not set", accent);
+        infoCard(ctx, 414, 435, 340, 82, "Pronouns", data.pronouns || "Not set", accent);
+        ctx.font = "bold 22px sans-serif";
         ctx.fillStyle = "#FFFFFF";
-        ctx.fillText("Account", 62, 565);
-        drawField(ctx, "Created", new Date(user.createdTimestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), 62, 610, 300, accent);
-        drawField(ctx, "Joined server", member.joinedAt ? member.joinedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Unknown", 430, 610, 300, accent);
-        drawField(ctx, "Top role", member.roles?.highest?.name || "None", 800, 610, 300, accent);
+        ctx.fillText("Account", 62, 560);
+        infoCard(ctx, 54, 578, 340, 66, "Created", new Date(user.createdTimestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), accent, 17);
+        infoCard(ctx, 414, 578, 340, 66, "Joined server", member.joinedAt ? member.joinedAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Unknown", accent, 17);
+        infoCard(ctx, 774, 578, 372, 66, "Top role", member.roles?.highest?.name || "None", accent, 17);
     } else if (section === "social") {
         ctx.font = "bold 25px sans-serif";
         ctx.fillStyle = "#FFFFFF";
@@ -160,7 +169,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         links.forEach((item, index) => {
             const col = index % 2;
             const row = Math.floor(index / 2);
-            drawField(ctx, item[0], item[1] || "Not connected", 62 + col * 540, 380 + row * 92, 470, accent);
+            infoCard(ctx, 54 + col * 552, 335 + row * 96, 540, 78, item[0], item[1] || "Not connected", accent, 18);
         });
     } else if (section === "badges") {
         roundedRect(ctx, 28, 260, WIDTH - 56, 400, 22);
@@ -235,7 +244,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         values.forEach((item, index) => {
             const col = index % 2;
             const row = Math.floor(index / 2);
-            drawField(ctx, item[0], item[1], 62 + col * 540, 390 + row * 120, 470, accent);
+            infoCard(ctx, 54 + col * 552, 345 + row * 135, 540, 104, item[0], item[1], accent, 27);
         });
     }
 
