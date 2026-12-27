@@ -336,6 +336,8 @@ if (interaction.customId === "dm_off") {
 
         }
 
+        } // end interaction.isButton()
+
         // =========================
         // MODAL SUBMITS
         // =========================
