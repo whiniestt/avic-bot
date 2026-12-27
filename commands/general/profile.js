@@ -181,20 +181,20 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         ctx.fillText("Unlocked badges are highlighted; the rest are shown as locked.", 62, 330);
         const catalog = [
             { name: "Fare Premium", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
-            { name: "Server Premium", file: "07_green_star.png", unlocked: false },
-            { name: "OG", file: "10_gold_medal.png", unlocked: false },
+            { name: "Server Premium", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
+            { name: "OG", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
             { name: "Owner", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
-            { name: "Staff", file: "01_tools.png", unlocked: false },
-            { name: "Donor", file: "02_money_gear.png", unlocked: false },
-            { name: "Contributor", file: "11_silver_medal.png", unlocked: false },
-            { name: "Bug Hunter", file: "04_bug.png", unlocked: false },
-            { name: "Verified", file: "05_verified_badge.png", unlocked: false },
-            { name: "Server Booster", file: "06_fire.png", unlocked: false },
-            { name: "Winner", file: "03_trophy.png", unlocked: false },
-            { name: "Helper", file: "09_light_bulb.png", unlocked: false },
-            { name: "Loyal Member", file: "15_orange_medal.png", unlocked: false },
-            { name: "The Million", file: "08_party_popper.png", unlocked: false },
-            { name: "Gifter", file: "14_gift.png", unlocked: false }
+            { name: "Staff", file: "01_tools.png", unlocked: isBotOwner(user.id) },
+            { name: "Donor", file: "02_money_gear.png", unlocked: isBotOwner(user.id) },
+            { name: "Contributor", file: "11_silver_medal.png", unlocked: isBotOwner(user.id) },
+            { name: "Bug Hunter", file: "04_bug.png", unlocked: isBotOwner(user.id) },
+            { name: "Verified", file: "05_verified_badge.png", unlocked: isBotOwner(user.id) },
+            { name: "Server Booster", file: "06_fire.png", unlocked: isBotOwner(user.id) },
+            { name: "Winner", file: "03_trophy.png", unlocked: isBotOwner(user.id) },
+            { name: "Helper", file: "09_light_bulb.png", unlocked: isBotOwner(user.id) },
+            { name: "Loyal Member", file: "15_orange_medal.png", unlocked: isBotOwner(user.id) },
+            { name: "The Million", file: "08_party_popper.png", unlocked: isBotOwner(user.id) },
+            { name: "Gifter", file: "14_gift.png", unlocked: isBotOwner(user.id) }
         ];
         const cardW = 340, cardH = 52, gapX = 18, gapY = 7;
         for (let i = 0; i < catalog.length; i++) {
