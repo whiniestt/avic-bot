@@ -12,7 +12,7 @@ module.exports = {
     async execute(message) {
 
         const embed = new EmbedBuilder()
-            .setColor("#D3D3D3")
+            .setColor("#1E3049")
             .setTitle("Profile Editor")
             .setDescription(
 `Choose what you'd like to edit:
