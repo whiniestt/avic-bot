@@ -1,5 +1,3 @@
-const cooldown = new Map();
-
 module.exports = {
   name: "purge",
   aliases: ["purgebots", "pb"],
@@ -7,13 +5,6 @@ module.exports = {
     if (!message.member.permissions.has("ManageMessages")) {
       return message.reply("❌ You don't have permission to purge messages!");
     }
-
-    const now = Date.now();
-    const lastUsed = cooldown.get(message.author.id);
-    if (lastUsed && now - lastUsed < 10000) {
-      return message.reply("⏳ Wait 10 seconds before using purge again!");
-    }
-    cooldown.set(message.author.id, now);
 
     const commandWord = message.content.trim().split(/\s+/)[0]
       .replace(/^[^a-zA-Z0-9]+/, "")
