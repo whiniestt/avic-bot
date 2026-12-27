@@ -338,6 +338,8 @@ if (interaction.customId === "dm_off") {
 
         } // end interaction.isButton()
 
+        } // close interaction.isButton()
+
         // =========================
         // MODAL SUBMITS
         // =========================
@@ -354,9 +356,7 @@ if (interaction.customId === "dm_off") {
             return interaction.update(await entrantsPayload(client, giveaway, requestedPage));
         }
 
-if (!interaction.isModalSubmit()) return;
-
-              if (interaction.customId === "profile_about") {
+        if (interaction.customId === "profile_about") {
 
             const submittedTheme = interaction.fields.getTextInputValue("theme").trim();
             const normalizedTheme = submittedTheme
