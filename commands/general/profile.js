@@ -191,6 +191,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
 
         const catalog = [
             { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: ownerView },
+            { name: "Christmas", desc: "Claimed during the Christmas event.", file: "152886-frostwhitewinteradonis.png", unlocked: ownerView || badges.includes("christmas") },
             { name: "Fare Premium", desc: "Active personal Premium.", file: "13_gem.png", unlocked: ownerView || badges.includes("fare_premium") },
             { name: "Server Premium", desc: "Own a Server Premium server.", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
             { name: "OG", desc: "An early supporter of Fare.", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
@@ -280,6 +281,7 @@ module.exports = {
         const premiumActive = await hasPremium(user.id);
         const badges = [];
         if (premiumActive) badges.push("fare_premium");
+        if (await db.get(`seasonal_badge_christmas_${user.id}`)) badges.push("christmas");
 
         const makeProfilePanel = (imageName, selectedSection) => {
             const buttons = new ActionRowBuilder().addComponents(
