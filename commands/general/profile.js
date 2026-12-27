@@ -45,7 +45,7 @@ function infoCard(ctx, x, y, width, height, label, value, accent, valueSize = 21
     ctx.strokeStyle = "rgba(255,255,255,0.12)";
     ctx.stroke();
     ctx.font = "bold 12px sans-serif";
-    ctx.fillStyle = accent;
+    ctx.fillStyle = accentText;
     ctx.fillText(String(label).toUpperCase(), x + 18, y + 25);
     fitText(ctx, value || "Not set", x + 18, y + 56, width - 36, valueSize, "600", "#F4F4F5");
 }
@@ -73,6 +73,8 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
     const ctx = canvas.getContext("2d");
     const rawTheme = String(data.theme || "").trim().replace(/^#/, "");
     const accent = /^[0-9a-f]{6}$/i.test(rawTheme) ? `#${rawTheme.toUpperCase()}` : "#1E3049";
+    const accentText = "#8FA9C8";
+    const ownerView = isBotOwner(user.id);
 
     // Unified pure-black canvas across every profile section.
     ctx.fillStyle = "#000000";
@@ -129,7 +131,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
 
     ctx.textAlign = "left";
     ctx.font = "bold 16px sans-serif";
-    ctx.fillStyle = accent;
+    ctx.fillStyle = accentText;
     ctx.fillText("FARE  /  USER PROFILE", 270, 91);
     fitText(ctx, user.globalName || user.username, 270, 145, 820, 48, "bold");
     fitText(ctx, `@${user.username}`, 272, 181, 760, 21, "500", "rgba(255,255,255,0.62)");
@@ -188,8 +190,8 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
         ctx.fillText("Fare community achievements", 54, 329);
 
         const catalog = [
-            { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: isBotOwner(user.id) },
-            { name: "Fare Premium", desc: "Active personal Premium.", file: "13_gem.png", unlocked: badges.includes("fare_premium") },
+            { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: ownerView },
+            { name: "Fare Premium", desc: "Active personal Premium.", file: "13_gem.png", unlocked: ownerView || badges.includes("fare_premium") },
             { name: "Server Premium", desc: "Own a Server Premium server.", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
             { name: "OG", desc: "An early supporter of Fare.", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
             { name: "Staff", desc: "Be part of the Fare staff team.", file: "01_tools.png", unlocked: isBotOwner(user.id) },
