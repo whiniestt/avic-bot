@@ -57,7 +57,7 @@ function drawField(ctx, label, value, x, y, maxWidth, accent) {
     fitText(ctx, value || "Not set", x, y + 36, maxWidth, 23, "600", "#F4F4F5");
 }
 
-async function renderProfile(user, member, data, section, stats, voiceSeconds, requester) {
+async function renderProfile(user, member, data, section, stats, voiceSeconds, requester, badges = []) {
     const canvas = createCanvas(WIDTH, HEIGHT);
     const ctx = canvas.getContext("2d");
     const accent = /^#[0-9a-f]{6}$/i.test(data.theme || "") ? data.theme : "#D3D3D3";
@@ -132,7 +132,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
     fitText(ctx, user.globalName || user.username, 270, 145, 820, 48, "bold");
     fitText(ctx, `@${user.username}`, 272, 181, 760, 21, "500", "rgba(255,255,255,0.62)");
 
-    const sectionLabel = { about: "ABOUT", social: "SOCIAL", stats: "STATISTICS" }[section];
+    const sectionLabel = { about: "ABOUT", social: "SOCIAL", stats: "STATISTICS", badges: "BADGES" }[section];
     ctx.textAlign = "right";
     ctx.font = "bold 15px sans-serif";
     ctx.fillStyle = "rgba(255,255,255,0.68)";
@@ -171,6 +171,29 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             const row = Math.floor(index / 2);
             drawField(ctx, item[0], item[1] || "Not connected", 62 + col * 540, 380 + row * 92, 470, accent);
         });
+    } else if (section === "badges") {
+        ctx.font = "bold 25px sans-serif";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText("Earned badges", 62, 310);
+        if (!badges.length) {
+            fitText(ctx, "No badges earned yet.", 62, 390, 1000, 25, "600", "rgba(255,255,255,0.65)");
+        } else {
+            badges.forEach((badge, index) => {
+                const x = 62 + (index % 2) * 540;
+                const y = 345 + Math.floor(index / 2) * 135;
+                roundedRect(ctx, x, y, 500, 105, 16);
+                ctx.fillStyle = "rgba(255,255,255,0.055)";
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255,255,255,0.12)";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.font = "bold 28px sans-serif";
+                ctx.fillStyle = accent;
+                ctx.fillText("✦", x + 22, y + 43);
+                fitText(ctx, badge.name, x + 68, y + 40, 405, 21, "bold", "#FFFFFF");
+                fitText(ctx, badge.description, x + 68, y + 72, 405, 15, "500", "rgba(255,255,255,0.58)");
+            });
+        }
     } else {
         ctx.font = "bold 25px sans-serif";
         ctx.fillStyle = "#FFFFFF";
@@ -216,14 +239,14 @@ module.exports = {
 
         const premiumActive = await hasPremium(user.id);
         const badges = [];
-        if (premiumActive) badges.push("✦ **Fare Premium** — Active personal Premium");
+        if (premiumActive) badges.push({ name: "Fare Premium", description: "Active personal Premium" });
 
         const makeProfilePanel = (imageName, selectedSection) => {
             const buttons = new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId("about").setLabel("About").setEmoji("<:member2:1514699734038876343>").setStyle(selectedSection === "about" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId("social").setLabel("Social").setEmoji("<:link:1514699706788221120>").setStyle(selectedSection === "social" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId("stats").setLabel("Stats").setEmoji("<:info:1514699288674828310>").setStyle(selectedSection === "stats" ? ButtonStyle.Primary : ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId("badges").setLabel("Badges").setEmoji("🏅").setStyle(selectedSection === "badges" ? ButtonStyle.Primary : ButtonStyle.Secondary)
+                new ButtonBuilder().setCustomId("about").setLabel("About").setEmoji("<:member2:1514699734038876343>").setStyle(ButtonStyle.Secondary).setDisabled(selectedSection === "about"),
+                new ButtonBuilder().setCustomId("social").setLabel("Social").setEmoji("<:link:1514699706788221120>").setStyle(ButtonStyle.Secondary).setDisabled(selectedSection === "social"),
+                new ButtonBuilder().setCustomId("stats").setLabel("Stats").setEmoji("<:info:1514699288674828310>").setStyle(ButtonStyle.Secondary).setDisabled(selectedSection === "stats"),
+                new ButtonBuilder().setCustomId("badges").setLabel("Badges").setEmoji("<:hat:1514699954264998041>").setStyle(ButtonStyle.Secondary).setDisabled(selectedSection === "badges")
             );
             const container = new ContainerBuilder()
                 .setAccentColor(0xD3D3D3)
@@ -232,18 +255,10 @@ module.exports = {
                         new MediaGalleryItemBuilder().setURL(`attachment://${imageName}`)
                     )
                 );
-            if (selectedSection === "badges") {
-                container.addTextDisplayComponents(
-                    new TextDisplayBuilder().setContent(
-                        `## Badges · ${user.globalName || user.username}\n` +
-                        (badges.length ? badges.join("\n") : "No badges earned yet.")
-                    )
-                );
-            }
             return container.addActionRowComponents(buttons);
         };
 
-        const initialImage = await renderProfile(user, member, profile, "about", stats, voiceSeconds, message.author);
+        const initialImage = await renderProfile(user, member, profile, "about", stats, voiceSeconds, message.author, badges);
         const msg = await message.reply({
             files: [initialImage],
             components: [makeProfilePanel("fare-profile.png", "about")],
@@ -268,7 +283,7 @@ module.exports = {
                 const freshProfile = await profileDB.get(user.id) || {};
                 const freshStats = await db.get(`stats.${user.id}`) || {};
                 const freshVoiceSeconds = (Number(freshStats.voiceSeconds) || 0) + getActiveVoiceSeconds(user.id);
-                const image = await renderProfile(user, member, freshProfile, section === "badges" ? "about" : section, freshStats, freshVoiceSeconds, message.author);
+                const image = await renderProfile(user, member, freshProfile, section, freshStats, freshVoiceSeconds, message.author, badges);
 
                 await interaction.update({
                     files: [image],
