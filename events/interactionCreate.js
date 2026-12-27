@@ -359,11 +359,15 @@ if (!interaction.isModalSubmit()) return;
             }
 
             const submittedBanner = interaction.fields.getTextInputValue("banner").trim();
-            if (submittedBanner && !/^https?:\\/\\//i.test(submittedBanner)) {
-                return interaction.reply({
-                    content: "Please enter a direct image URL beginning with `https://`.",
-                    ephemeral: true
-                });
+            if (submittedBanner) {
+                let parsedBanner;
+                try { parsedBanner = new URL(submittedBanner); } catch {}
+                if (!parsedBanner || !["http:", "https:"].includes(parsedBanner.protocol)) {
+                    return interaction.reply({
+                        content: "Please enter a valid direct image URL beginning with https://.",
+                        ephemeral: true
+                    });
+                }
             }
 
             const previousProfile = await profileDB.get(interaction.user.id);
@@ -384,7 +388,9 @@ if (!interaction.isModalSubmit()) return;
 
         if (interaction.customId === "profile_social") {
 
+            const previousProfile = await profileDB.get(interaction.user.id) || {};
             await profileDB.set(interaction.user.id, {
+                ...previousProfile,
                 instagram: interaction.fields.getTextInputValue("instagram"),
                 youtube: interaction.fields.getTextInputValue("youtube"),
                 twitter: interaction.fields.getTextInputValue("twitter"),
