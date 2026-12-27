@@ -214,7 +214,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             const col = i % 4, row = Math.floor(i / 4);
             const x = 54 + col * (cardW + gapX), y = 350 + row * (cardH + gapY);
             roundedRect(ctx, x, y, cardW, cardH, 12);
-            ctx.fillStyle = badge.unlocked ? "#191919" : "#111111";
+            ctx.fillStyle = "#000000";
             ctx.fill();
             ctx.strokeStyle = badge.unlocked ? "rgba(255,255,255,0.17)" : "rgba(255,255,255,0.055)";
             ctx.lineWidth = 1;
