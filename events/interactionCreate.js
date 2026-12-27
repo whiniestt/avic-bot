@@ -346,16 +346,38 @@ if (!interaction.isModalSubmit()) return;
 
               if (interaction.customId === "profile_about") {
 
+            const submittedTheme = interaction.fields.getTextInputValue("theme").trim();
+            const normalizedTheme = submittedTheme
+                ? (submittedTheme.startsWith("#") ? submittedTheme : `#${submittedTheme}`)
+                : "";
+
+            if (normalizedTheme && !/^#[0-9a-fA-F]{6}$/.test(normalizedTheme)) {
+                return interaction.reply({
+                    content: "Please enter a valid 6-digit hex colour, like `1E3049` or `#1E3049`.",
+                    ephemeral: true
+                });
+            }
+
+            const submittedBanner = interaction.fields.getTextInputValue("banner").trim();
+            if (submittedBanner && !/^https?:\\/\\//i.test(submittedBanner)) {
+                return interaction.reply({
+                    content: "Please enter a direct image URL beginning with `https://`.",
+                    ephemeral: true
+                });
+            }
+
+            const previousProfile = await profileDB.get(interaction.user.id);
             await profileDB.set(interaction.user.id, {
+                ...previousProfile,
                 bio: interaction.fields.getTextInputValue("bio"),
                 birthday: interaction.fields.getTextInputValue("birthday"),
                 pronouns: interaction.fields.getTextInputValue("pronouns"),
-                theme: interaction.fields.getTextInputValue("theme"),
-                banner: interaction.fields.getTextInputValue("banner")
+                theme: normalizedTheme || previousProfile.theme || "",
+                banner: submittedBanner || previousProfile.banner || ""
             });
 
             return interaction.reply({
-                content: "✅ Your **About** profile has been updated!",
+                content: "✅ Your **About** profile has been updated! Hex colour and banner saved.",
                 ephemeral: true
             });
         }
