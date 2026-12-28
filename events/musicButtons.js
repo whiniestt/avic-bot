@@ -1,6 +1,7 @@
 'use strict';
 
 const { deleteNowPlaying } = require('./musicPanel');
+const { hasServerPremium } = require('../utils/entitlements');
 
 module.exports = (client) => {
     client.on('interactionCreate', async (interaction) => {
@@ -25,6 +26,13 @@ module.exports = (client) => {
         if (!interaction.guild) {
             return interaction.reply({
                 content: '<a:spider_cross:1514728338701287640> **__This button can only be used in a server.__**',
+                ephemeral: true
+            });
+        }
+
+        if (!(await hasServerPremium(interaction.guild.id))) {
+            return interaction.reply({
+                content: 'The Premium Music System is exclusive to **Server Premium** servers. Ask your server owner to activate Server Premium.',
                 ephemeral: true
             });
         }
