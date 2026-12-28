@@ -120,17 +120,20 @@ async function findBotAdder(guild, botUserId) {
 module.exports = client => {
   const recentRemovers = new Map();
 
-  // Fare support-server member welcome. This does not affect other guilds.
-  const SUPPORT_INVITE_CODE = 'rgvaneUnDe';
+  // Fare support-server member welcome. Resolve the support guild from its fixed welcome channel.
+  const SUPPORT_WELCOME_CHANNEL_ID = '1575050678525501500';
+  const SUPPORT_CHANNEL_ID = '1587164408398749836';
+  const BUGS_CHANNEL_ID = '1587164409195798608';
+  const SUGGESTIONS_CHANNEL_ID = '1587164410424852481';
   let supportGuildId = null;
 
   async function resolveSupportGuildId() {
     if (supportGuildId) return supportGuildId;
     try {
-      const invite = await client.fetchInvite(SUPPORT_INVITE_CODE);
-      supportGuildId = invite?.guild?.id || null;
+      const channel = await client.channels.fetch(SUPPORT_WELCOME_CHANNEL_ID);
+      supportGuildId = channel?.guildId || null;
     } catch (error) {
-      console.warn('[SUPPORT WELCOME] Could not resolve support server:', error?.message || error);
+      console.warn('[SUPPORT WELCOME] Could not resolve support welcome channel:', error?.message || error);
     }
     return supportGuildId;
   }
@@ -139,34 +142,18 @@ module.exports = client => {
     const targetGuildId = await resolveSupportGuildId();
     if (!targetGuildId || member.guild.id !== targetGuildId) return;
 
-    const welcomeChannel = member.guild.channels.cache.find(
-      channel => channel.isTextBased() && channel.name === '〢welcome'
-    );
-    if (!welcomeChannel) {
-      console.warn('[SUPPORT WELCOME] Channel 〢welcome was not found.');
+    const welcomeChannel = await client.channels.fetch(SUPPORT_WELCOME_CHANNEL_ID).catch(() => null);
+    if (!welcomeChannel || !welcomeChannel.isTextBased()) {
+      console.warn('[SUPPORT WELCOME] Welcome channel is unavailable or not text-based.');
       return;
     }
 
-    const channelByName = name => member.guild.channels.cache.find(
-      channel => channel.isTextBased() && channel.name === name
-    );
-
-    const support = channelByName('〢support');
-    const suggestions = channelByName('〢suggestions');
-    const bugs = channelByName('〢bug﹒reports');
     const avatar = member.user.displayAvatarURL({ extension: 'png', size: 256 });
-
-    const links = [
-      support ? '<#' + support.id + '>' : null,
-      suggestions ? '<#' + suggestions.id + '>' : null,
-      bugs ? '<#' + bugs.id + '>' : null
-    ].filter(Boolean).join(' · ');
-
     const embed = new EmbedBuilder()
       .setColor(EMBED_COLOR)
       .setDescription(
-        '▏welcome to **' + member.guild.name + '**\n\n' +
-        (links ? links : 'Explore the server and get started.')
+        '▏welcome to **' + member.guild.name + '**\\n\\n' +
+        '<#' + SUPPORT_CHANNEL_ID + '> · <#' + SUGGESTIONS_CHANNEL_ID + '> · <#' + BUGS_CHANNEL_ID + '>'
       )
       .setThumbnail(avatar)
       .setFooter({ text: 'Member #' + member.guild.memberCount, iconURL: avatar });
