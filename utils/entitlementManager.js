@@ -10,7 +10,8 @@ const COLOR = 0x2B2D31;
 const CODE_KEY = "fare_entitlement_codes";
 const TYPES = {
   premium: { label: "Premium", key: "premium_", durations: ent.PREMIUM_DURATIONS },
-  noprefix: { label: "No Prefix", key: "noprefix_", durations: ent.NO_PREFIX_DURATIONS }
+  noprefix: { label: "No Prefix", key: "noprefix_", durations: ent.NO_PREFIX_DURATIONS },
+  serverpremium: { label: "Server Premium", key: "serverpremium_", durations: ent.PREMIUM_DURATIONS }
 };
 const hashCode = code => createHash("sha256").update(String(code).trim().toUpperCase()).digest("hex");
 const date = value => value == null ? "Lifetime" : new Date(value).toLocaleString("en-US", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
@@ -55,7 +56,8 @@ function mergeGrant(existing, duration) {
     notifiedExpired: false
   };
 }
-async function activate(type, userId, duration) {
+async function activate(type, userId, duration, ownerId = null) {
+  if (type === "serverpremium") return ent.activateServerPremium(userId, ownerId, duration);
   const key = grantKey(type, userId);
   const old = await db.get(key);
   const grant = mergeGrant(old && typeof old === "object" ? old : null, duration);
@@ -108,6 +110,25 @@ async function sendNotice(user, type, state, grant) {
   );
   await user.send({ embeds: [embed(title, description)], components: [supportRow] });
 }
+async function redeemServerPremium(interaction, code) {
+  if (!interaction.guild) return interaction.reply({ embeds: [embed("Server required", "Redeem Server Premium inside the server you want to activate.")], ephemeral: true });
+  if (interaction.guild.ownerId !== interaction.user.id) return interaction.reply({ embeds: [embed("Server owner only", "Only the Discord server owner can activate Server Premium.")], ephemeral: true });
+  const codes = await db.get(CODE_KEY) || {};
+  const digest = hashCode(code);
+  const entry = codes[digest];
+  if (!entry || entry.redeemed || entry.type !== "serverpremium") return interaction.reply({ embeds: [embed("Invalid code", "That Server Premium code is invalid, already used, or not a Server Premium code.")], ephemeral: true });
+  const current = await db.get(grantKey("serverpremium", interaction.guild.id));
+  if (current && typeof current === "object" && (current.expiresAt === null || Number(current.expiresAt) > Date.now())) return interaction.reply({ embeds: [embed("Already active", "This server already has active Server Premium. Contact support if you need help.")], ephemeral: true });
+  entry.redeemed = true;
+  entry.redeemedBy = interaction.user.id;
+  entry.redeemedGuildId = interaction.guild.id;
+  entry.redeemedAt = Date.now();
+  codes[digest] = entry;
+  await db.set(CODE_KEY, codes);
+  const grant = await activate("serverpremium", interaction.guild.id, entry.duration, interaction.user.id);
+  const expires = grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt);
+  return interaction.reply({ embeds: [embed("Server Premium activated", "**Server:** " + interaction.guild.name + "\n**Activated by:** <@" + interaction.user.id + ">\n**Duration:** " + ent.formatDuration(entry.duration) + "\n**Expires:** " + expires + "\n\nAll three Server Premium benefits are now available throughout this server.")], ephemeral: true, allowedMentions: { users: [interaction.user.id], parse: [] } });
+}
 async function handleInteraction(interaction) {
   if (interaction.isButton() && interaction.customId === "fare_ent_benefits") {
     const benefits = embed("Fare • Benefits",
@@ -147,6 +168,16 @@ async function ownerDm(message) {
   const type = parts[0]?.toLowerCase();
   if (!TYPES[type]) return false;
   const action = parts[1]?.toLowerCase();
+
+  if (type === "serverpremium") {
+    if (TYPES.serverpremium.durations.includes(action)) {
+      const code = await createCode("serverpremium", action);
+      await message.reply({ embeds: [embed("Server Premium code generated", "**Duration:** " + ent.formatDuration(action) + "\n\n||`" + code + "`||\n\nThe code can be redeemed once, only by the owner of the server where it is activated.")] });
+      return true;
+    }
+    await message.reply("Use serverpremium 1m|3m|6m|lifetime in DMs to generate a one-time activation code.");
+    return true;
+  }
   if (action === "list") return showList(message, type);
   if (action === "info" && /^\d{17,20}$/.test(parts[2] || "")) return showInfo(message, type, parts[2]);
   if (action === "remove" && /^\d{17,20}$/.test(parts[2] || "")) {
@@ -232,6 +263,7 @@ async function showList(message, type) {
 async function checkExpirations(client) {
   const all = await db.all();
   for (const type of Object.keys(TYPES)) {
+    if (type === "serverpremium") continue;
     for (const row of all) {
       if (!String(row.id).startsWith(TYPES[type].key)) continue;
       const grant = row.value;
@@ -252,4 +284,4 @@ function startExpiryWatcher(client) {
   run();
   setInterval(run, 60 * 1000);
 }
-module.exports = { handleInteraction, ownerDm, startExpiryWatcher };
+module.exports = { handleInteraction, ownerDm, startExpiryWatcher, redeemServerPremium };
