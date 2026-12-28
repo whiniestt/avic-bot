@@ -138,10 +138,10 @@ async function handleInteraction(interaction) {
   }
   if (interaction.isButton() && interaction.customId === "fare_ent_benefits") {
     const benefits = embed("Fare • Benefits",
-      "-# **USER / UNIVERSAL PREMIUM**\\n• No Prefix access across servers\\n• +1 bonus giveaway entry\\n\\n" +
-      "-# **SERVER PREMIUM**\\n• Server-level `,customize` access for permitted admins\\n• Increased active giveaway limit (25 instead of 10)\\n\\n" +
-      "-# **NO PREFIX**\\n• Use Fare commands without typing `,`\\n\\n" +
-      "Server Premium is separate from personal Premium. Contact our [Support Server](https://discord.gg/rgvaneUnDe) for details."
+      "-# **USER / UNIVERSAL PREMIUM**\n• No Prefix access across servers\n• +1 bonus giveaway entry\n\n" +
+      "-# **SERVER PREMIUM**\n• Server Customization (owner and admins)\n• Active giveaway limit: 25 instead of 10\n• Premium Music System\n\n" +
+      "-# **NO PREFIX**\n• Use Fare commands without typing `,`\n\n" +
+      "Server Premium is separate from personal Premium. Only the server owner can purchase and activate it."
     );
     return interaction.reply({ embeds: [benefits], ephemeral: true });
   }
