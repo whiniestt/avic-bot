@@ -105,14 +105,29 @@ async function activateNoPrefix(userId, duration) {
 }
 
 async function activateServerPremium(guildId, ownerId, duration) {
+  const key = `serverpremium_${guildId}`;
+  const existing = await db.get(key);
   const grant = buildGrant(duration, PREMIUM_MONTHS);
   if (!grant) return null;
+
+  if (existing && typeof existing === "object" && existing.expiresAt === null) {
+    return existing;
+  }
+  if (existing && typeof existing === "object" &&
+      Number.isFinite(Number(existing.expiresAt)) &&
+      Number(existing.expiresAt) > Date.now() &&
+      grant.expiresAt !== null) {
+    const months = PREMIUM_MONTHS[duration];
+    grant.expiresAt = addCalendarMonths(Number(existing.expiresAt), months);
+    grant.grantedAt = existing.grantedAt || grant.grantedAt;
+  }
+
   const record = {
     ...grant,
     guildId: String(guildId),
     activatedBy: String(ownerId)
   };
-  await db.set(`serverpremium_${guildId}`, record);
+  await db.set(key, record);
   return record;
 }
 
