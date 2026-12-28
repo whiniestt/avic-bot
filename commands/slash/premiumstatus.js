@@ -32,7 +32,7 @@ module.exports = {
 
     const server = status(serverGrant);
     const personal = status(userGrant);
-    const noPrefix = status(noPrefixGrant);
+    const noPrefix = personal.active\n      ? { active: true, text: "Active · Included with User Premium" }\n      : status(noPrefixGrant);
     const embed = new EmbedBuilder()
       .setColor(COLOR)
       .setTitle("Fare • Premium Status")
