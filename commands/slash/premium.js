@@ -1,54 +1,121 @@
-const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require("discord.js");
+const {
+    SlashCommandBuilder,
+    SlashCommandSubcommandGroupBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    EmbedBuilder,
+    PermissionFlagsBits
+} = require("discord.js");
 const db = require("../../database");
 
 const COLOR = 0x2B2D31;
-const formatDate = value => value == null ? "Lifetime" : `<t:${Math.floor(Number(value) / 1000)}:F> (<t:${Math.floor(Number(value) / 1000)}:R>)`;
+const formatDate = value => value == null
+    ? "Lifetime"
+    : `<t:${Math.floor(Number(value) / 1000)}:F> (<t:${Math.floor(Number(value) / 1000)}:R>)`;
+
+const getStatus = grant => {
+    if (!grant || typeof grant !== "object") return "Not active";
+    if (grant.expiresAt === null) return "Active · Lifetime";
+    const expiry = Number(grant.expiresAt);
+    if (!Number.isFinite(expiry)) return "Inactive";
+    return expiry > Date.now()
+        ? `Active · Expires ${formatDate(expiry)}`
+        : `Expired · ${formatDate(expiry)}`;
+};
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName("premium")
-        .setDescription("Explore Fare Premium and check your status.")
+        .setDescription("Explore Fare Premium and check individual Premium statuses.")
         .addSubcommand(subcommand =>
             subcommand
+                .setName("shop")
+                .setDescription("View Fare Premium plans and redemption options.")
+        )
+        .addSubcommandGroup(group =>
+            group
                 .setName("status")
-                .setDescription("Check this server's and your account's Premium status.")
+                .setDescription("Check an individual Premium entitlement.")
+                .addSubcommand(subcommand =>
+                    subcommand.setName("user").setDescription("Check your User Premium status.")
+                )
+                .addSubcommand(subcommand =>
+                    subcommand.setName("server").setDescription("Check this server's Server Premium status.")
+                )
+                .addSubcommand(subcommand =>
+                    subcommand.setName("noprefix").setDescription("Check your No Prefix status.")
+                )
         ),
+
     async execute(interaction) {
-        if (interaction.options.getSubcommand(false) === "status") {
+        const group = interaction.options.getSubcommandGroup(false);
+        const subcommand = interaction.options.getSubcommand(false);
+
+        if (group === "status") {
             if (!interaction.guild) {
-                return interaction.reply({ content: "Use this command inside a server to check its Server Premium status.", ephemeral: true });
+                return interaction.reply({
+                    content: "Use this status command inside a server.",
+                    ephemeral: true
+                });
             }
 
-            const [serverGrant, userGrant, noPrefixGrant] = await Promise.all([
-                db.get(`serverpremium_${interaction.guild.id}`),
-                db.get(`premium_${interaction.user.id}`),
-                db.get(`noprefix_${interaction.user.id}`)
-            ]);
+            if (subcommand === "server") {
+                const canView = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+                    || interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
 
-            const status = grant => {
-                if (!grant || typeof grant !== "object") return { active: false, text: "Not active" };
-                if (grant.expiresAt === null) return { active: true, text: "Active · Lifetime" };
-                const expiry = Number(grant.expiresAt);
-                if (!Number.isFinite(expiry)) return { active: false, text: "Inactive" };
-                return expiry > Date.now()
-                    ? { active: true, text: `Active · Expires ${formatDate(expiry)}` }
-                    : { active: false, text: `Expired · ${formatDate(expiry)}` };
-            };
+                if (!canView) {
+                    return interaction.reply({
+                        content: "You need **Manage Server** or **Administrator** permission to view Server Premium status.",
+                        ephemeral: true
+                    });
+                }
 
-            const server = status(serverGrant);
-            const personal = status(userGrant);
-            const noPrefix = personal.active
-                ? { active: true, text: "Active · Included with User Premium" }
-                : status(noPrefixGrant);
+                const grant = await db.get(`serverpremium_${interaction.guild.id}`);
+                const embed = new EmbedBuilder()
+                    .setColor(COLOR)
+                    .setTitle("Fare • Server Premium Status")
+                    .setDescription(`**Server:** ${interaction.guild.name}\n**Status:** ${getStatus(grant)}`)
+                    .setFooter({ text: "Fare • Entitlements" })
+                    .setTimestamp();
 
-            const embed = new EmbedBuilder()
-                .setColor(COLOR)
-                .setTitle("Fare • Premium Status")
-                .setDescription(`**Server:** ${interaction.guild.name}\n**Server Premium:** ${server.text}\n\n**Your Account**\n**User Premium:** ${personal.text}\n**No Prefix:** ${noPrefix.text}`)
-                .setFooter({ text: "Fare • Entitlements" })
-                .setTimestamp();
+                return interaction.reply({ embeds: [embed] });
+            }
 
-            return interaction.reply({ embeds: [embed], ephemeral: true });
+            if (subcommand === "user") {
+                const grant = await db.get(`premium_${interaction.user.id}`);
+                const embed = new EmbedBuilder()
+                    .setColor(COLOR)
+                    .setTitle("Fare • User Premium Status")
+                    .setDescription(`**Account:** <@${interaction.user.id}>\n**Status:** ${getStatus(grant)}`)
+                    .setFooter({ text: "Fare • Entitlements" })
+                    .setTimestamp();
+
+                return interaction.reply({ embeds: [embed], ephemeral: true });
+            }
+
+            if (subcommand === "noprefix") {
+                const [premiumGrant, noPrefixGrant] = await Promise.all([
+                    db.get(`premium_${interaction.user.id}`),
+                    db.get(`noprefix_${interaction.user.id}`)
+                ]);
+                const premiumActive = premiumGrant && (
+                    premiumGrant.expiresAt === null
+                    || Number(premiumGrant.expiresAt) > Date.now()
+                );
+                const status = premiumActive
+                    ? "Active · Included with User Premium"
+                    : getStatus(noPrefixGrant);
+
+                const embed = new EmbedBuilder()
+                    .setColor(COLOR)
+                    .setTitle("Fare • No Prefix Status")
+                    .setDescription(`**Account:** <@${interaction.user.id}>\n**Status:** ${status}`)
+                    .setFooter({ text: "Fare • Entitlements" })
+                    .setTimestamp();
+
+                return interaction.reply({ embeds: [embed], ephemeral: true });
+            }
         }
 
         const row = new ActionRowBuilder().addComponents(
