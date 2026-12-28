@@ -120,6 +120,75 @@ async function findBotAdder(guild, botUserId) {
 module.exports = client => {
   const recentRemovers = new Map();
 
+  // Fare support-server member welcome. This does not affect other guilds.
+  const SUPPORT_INVITE_CODE = 'rgvaneUnDe';
+  let supportGuildId = null;
+
+  async function resolveSupportGuildId() {
+    if (supportGuildId) return supportGuildId;
+    try {
+      const invite = await client.fetchInvite(SUPPORT_INVITE_CODE);
+      supportGuildId = invite?.guild?.id || null;
+    } catch (error) {
+      console.warn('[SUPPORT WELCOME] Could not resolve support server:', error?.message || error);
+    }
+    return supportGuildId;
+  }
+
+  client.on('guildMemberAdd', async member => {
+    const targetGuildId = await resolveSupportGuildId();
+    if (!targetGuildId || member.guild.id !== targetGuildId) return;
+
+    const welcomeChannel = member.guild.channels.cache.find(
+      channel => channel.isTextBased() && channel.name === '〢welcome'
+    );
+    if (!welcomeChannel) {
+      console.warn('[SUPPORT WELCOME] Channel 〢welcome was not found.');
+      return;
+    }
+
+    const channelByName = name => member.guild.channels.cache.find(
+      channel => channel.isTextBased() && channel.name === name
+    );
+
+    const suggestions = channelByName('〢suggestions');
+    const bugs = channelByName('〢bug﹒reports');
+    const avatar = member.user.displayAvatarURL({ extension: 'png', size: 256 });
+
+    const links = [
+      suggestions ? '<#' + suggestions.id + '>' : null,
+      bugs ? '<#' + bugs.id + '>' : null
+    ].filter(Boolean).join(' · ');
+
+    const embed = new EmbedBuilder()
+      .setColor(EMBED_COLOR)
+      .setDescription(
+        '▏welcome to **' + member.guild.name + '**\n\n' +
+        (links ? links : 'Explore the server and get started.')
+      )
+      .setThumbnail(avatar)
+      .setFooter({ text: 'Member #' + member.guild.memberCount, iconURL: avatar });
+
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setLabel('fare')
+        .setStyle(ButtonStyle.Link)
+        .setURL(WEBSITE_URL)
+    );
+
+    try {
+      await welcomeChannel.send({
+        content: '<@' + member.id + '>',
+        embeds: [embed],
+        components: [row],
+        allowedMentions: { users: [member.id] }
+      });
+    } catch (error) {
+      console.warn('[SUPPORT WELCOME] Send failed:', error?.message || error);
+    }
+  });
+
+
   client.on('guildCreate', async guild => {
     const payload = createWelcomePayload(guild, client);
     const systemChannel = guild.systemChannel;
