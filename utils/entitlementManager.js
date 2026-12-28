@@ -117,8 +117,6 @@ async function redeemServerPremium(interaction, code) {
   const digest = hashCode(code);
   const entry = codes[digest];
   if (!entry || entry.redeemed || entry.type !== "serverpremium") return interaction.reply({ embeds: [embed("Invalid code", "That Server Premium code is invalid, already used, or not a Server Premium code.")], ephemeral: true });
-  const current = await db.get(grantKey("serverpremium", interaction.guild.id));
-  if (current && typeof current === "object" && (current.expiresAt === null || Number(current.expiresAt) > Date.now())) return interaction.reply({ embeds: [embed("Already active", "This server already has active Server Premium. Contact support if you need help.")], ephemeral: true });
   entry.redeemed = true;
   entry.redeemedBy = interaction.user.id;
   entry.redeemedGuildId = interaction.guild.id;
