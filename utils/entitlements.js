@@ -104,6 +104,31 @@ async function activateNoPrefix(userId, duration) {
   return grant;
 }
 
+async function activateServerPremium(guildId, ownerId, duration) {
+  const grant = buildGrant(duration, PREMIUM_MONTHS);
+  if (!grant) return null;
+  const record = {
+    ...grant,
+    guildId: String(guildId),
+    activatedBy: String(ownerId)
+  };
+  await db.set(`serverpremium_${guildId}`, record);
+  return record;
+}
+
+async function hasServerPremium(guildId) {
+  return hasActiveGrant(`serverpremium_${guildId}`);
+}
+
+async function hasServerPremiumBadge(userId, client) {
+  if (!client?.guilds?.cache) return false;
+  for (const guild of client.guilds.cache.values()) {
+    if (String(guild.ownerId) !== String(userId)) continue;
+    if (await hasServerPremium(guild.id)) return true;
+  }
+  return false;
+}
+
 async function hasPremium(userId) {
   if (isBotOwner(userId)) return true;
   return hasActiveGrant(`premium_${userId}`);
@@ -138,6 +163,9 @@ module.exports = {
   NO_PREFIX_DURATIONS,
   activatePremium,
   activateNoPrefix,
+  activateServerPremium,
+  hasServerPremium,
+  hasServerPremiumBadge,
   hasPremium,
   hasNoPrefix,
   hasStandaloneNoPrefix,
