@@ -83,7 +83,8 @@ async function hasActiveGrant(key) {
 
   const expiresAt = Number(stored.expiresAt);
   if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-    await db.delete(key);
+    // Keep expired Server Premium records until the expiry notifier has sent its DM.
+    if (!key.startsWith("serverpremium_")) await db.delete(key);
     return false;
   }
 
