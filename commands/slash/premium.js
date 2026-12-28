@@ -19,7 +19,7 @@ module.exports = {
                 "-# **USER / UNIVERSAL PREMIUM**\nYour personal Premium access follows you across servers.\n\n" +
                 "-# **SERVER PREMIUM**\nPremium perks for your server, managed separately from personal access.\n\n" +
                 "-# **NO PREFIX**\nUse Fare commands without typing the prefix.\n\n" +
-                "-# Choose an option below. Only the server owner can request and activate Server Premium."
+                "-# Choose an option below. Anyone can open the activation form; only the owner of the server ID entered can activate it."
             );
         return interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
     }
