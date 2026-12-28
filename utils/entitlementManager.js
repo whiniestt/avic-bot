@@ -91,6 +91,18 @@ async function redeem(interaction, type, code) {
     `Your **${TYPES[type].label}** access is now active.\n\n**Duration:** ${ent.formatDuration(entry.duration)}\n**Expires:** ${expires}\n\nThank you for choosing Fare.`)], ephemeral: true });
   await sendNotice(interaction.user, type, "activated", grant).catch(() => {});
 }
+async function sendServerPremiumNotice(user, guild, state, grant) {
+  const expired = state === "expired";
+  const title = expired ? "Server Premium Expired" : "Server Premium Activated";
+  const expiry = grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt);
+  const description = expired
+    ? "**Server:** " + guild.name + "\n**Server ID:** " + guild.id + "\n\nThe Server Premium subscription for this server has expired. Its premium benefits are no longer active."
+    : "**Server:** " + guild.name + "\n**Server ID:** " + guild.id + "\n**Duration:** " + ent.formatDuration(grant.duration) + "\n**Expires:** " + expiry + "\n\nAll three Server Premium benefits are now active for the server.";
+  const supportRow = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setLabel("Support Server").setStyle(ButtonStyle.Link).setURL("https://discord.gg/rgvaneUnDe")
+  );
+  await user.send({ embeds: [embed(title, description)], components: [supportRow] });
+}
 async function sendNotice(user, type, state, grant) {
   const title = state === "activated"
     ? `${TYPES[type].label} Activated`
@@ -138,9 +150,12 @@ async function redeemServerPremium(interaction, serverId, code) {
   await db.set(CODE_KEY, codes);
   const grant = await activate("serverpremium", guild.id, entry.duration, interaction.user.id);
   const expires = grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt);
-  return interaction.reply({ embeds: [embed("Server Premium activated",
+  await interaction.reply({ embeds: [embed("Server Premium activated",
     "**Server:** " + guild.name + "\n**Server ID:** " + guild.id + "\n**Activated by:** <@" + interaction.user.id + ">\n**Duration:** " + ent.formatDuration(entry.duration) + "\n**Expires:** " + expires + "\n\nAll three Server Premium benefits are now available throughout this server.")],
     ephemeral: true, allowedMentions: { users: [interaction.user.id], parse: [] } });
+  await sendServerPremiumNotice(interaction.user, guild, "activated", grant).catch(error =>
+    console.warn("[ENTITLEMENT] Server Premium activation DM unavailable:", error?.message || String(error))
+  );
 }
 async function handleInteraction(interaction) {
   if (interaction.isButton() && interaction.customId === "fare_ent_server_info") {
@@ -285,6 +300,27 @@ async function showList(message, type) {
 }
 async function checkExpirations(client) {
   const all = await db.all();
+  // Server Premium expiry notices go to the account that redeemed the code.
+  for (const row of all) {
+    if (!String(row.id).startsWith(TYPES.serverpremium.key)) continue;
+    const grant = row.value;
+    if (!grant || typeof grant !== "object" || grant.expiresAt == null ||
+        Number(grant.expiresAt) > Date.now() || grant.notifiedExpired) continue;
+    grant.notifiedExpired = true;
+    await db.set(row.id, grant);
+    try {
+      const guildId = String(row.id).slice(TYPES.serverpremium.key.length);
+      let guild = null;
+      try { guild = await client.guilds.fetch(guildId); } catch {}
+      const userId = grant.activatedBy;
+      if (userId) {
+        const user = await client.users.fetch(String(userId));
+        await sendServerPremiumNotice(user, guild || { id: guildId, name: "Your server" }, "expired", grant);
+      }
+    } catch (error) {
+      console.warn("[ENTITLEMENT] Server Premium expiry DM unavailable:", error?.message || String(error));
+    }
+  }
   for (const type of Object.keys(TYPES)) {
     if (type === "serverpremium") continue;
     for (const row of all) {
