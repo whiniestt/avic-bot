@@ -169,11 +169,26 @@ async function handleInteraction(interaction) {
     return redeemServerPremium(interaction, interaction.fields.getTextInputValue("server_id"), interaction.fields.getTextInputValue("code"));
   }
   if (interaction.isButton() && interaction.customId === "fare_ent_benefits") {
-    const benefits = embed("Fare • Benefits",
-      "-# **USER / UNIVERSAL PREMIUM**\n• No Prefix access across servers\n• +1 bonus giveaway entry\n\n" +
-      "-# **SERVER PREMIUM**\n• Server Customization (owner and admins)\n• Active giveaway limit: 25 instead of 10\n• Premium Music System\n\n" +
-      "-# **NO PREFIX**\n• Use Fare commands without typing `,`\n\n" +
-      "Server Premium is separate from personal Premium. The account submitting the form must own the server ID entered."
+    const benefits = embed("Fare • Premium Benefits",
+      "### **User Premium** <:premium:0>\n" +
+      "-# Your personal perks follow you across every server where Fare is available.\n" +
+      "**__Included perks__**\n" +
+      "- **No Prefix access** — use Fare commands without typing `,`.\n" +
+      "- **Bonus Giveaway Entry** — get **+1 extra entry** in supported giveaways.\n" +
+      "- **Premium Profile Badge** — show your Premium status on your profile.\n" +
+      "- **Priority Support** — get priority assistance from the Fare team.\n\n" +
+      "### **Server Premium**\n" +
+      "-# Unlock server-wide features for your community. All members can use the enabled server perks.\n" +
+      "**__Included perks__**\n" +
+      "- **Server Customization** — customize your server with `,customize`.\n" +
+      "- **Enhanced Giveaways** — increase the active giveaway limit from **10 to 25**.\n" +
+      "- **Premium Music System** — unlock Fare music commands in your server.\n\n" +
+      "### **No Prefix**\n" +
+      "-# A standalone personal entitlement. Use Fare commands without the prefix across servers.\n\n" +
+      "**__Good to know__**\n" +
+      "- User Premium is personal and follows your account.\n" +
+      "- Server Premium applies to one server and is activated by that server's owner.\n" +
+      "- User Premium already includes No Prefix access."
     );
     return interaction.reply({ embeds: [benefits], ephemeral: true });
   }
