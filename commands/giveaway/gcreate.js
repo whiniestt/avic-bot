@@ -2,6 +2,7 @@ const { PermissionFlagsBits } = require("discord.js");
 const ms = require("ms");
 const db = require(process.cwd() + "/database");
 const { componentsV2Payload, publicGiveawayPayload } = require("../../utils/giveaway");
+const { hasServerPremium } = require("../../utils/entitlements");
 
 module.exports = {
     name: "gcreate",
@@ -10,6 +11,24 @@ module.exports = {
     async execute(message, args) {
         if (!message.member?.permissions.has(PermissionFlagsBits.ManageGuild)) {
             return message.reply(componentsV2Payload("You need **Manage Server** permission to create giveaways."));
+        }
+
+        const serverPremium = await hasServerPremium(message.guild.id);
+        const giveawayLimit = serverPremium ? 25 : 10;
+        const storedGiveaways = await db.all();
+        const activeGiveaways = storedGiveaways.filter(row =>
+            String(row.id).startsWith("giveaway_") &&
+            row.value?.guildId === message.guild.id &&
+            !row.value.ended &&
+            !row.value.cancelled
+        ).length;
+
+        if (activeGiveaways >= giveawayLimit) {
+            return message.reply(componentsV2Payload(
+                serverPremium
+                    ? "This server has reached its **25 active giveaway** limit."
+                    : "This server has reached its **10 active giveaway** limit. Activate Server Premium to increase the limit to **25**."
+            ));
         }
 
         if (args.length < 3) {
