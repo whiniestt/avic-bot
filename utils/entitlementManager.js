@@ -117,8 +117,7 @@ async function redeemServerPremium(interaction, serverId, code) {
   }
   let guild;
   try {
-    guild = await interaction.client.guilds.fetch(serverId);
-    await guild.fetch();
+    guild = await interaction.client.guilds.fetch({ guild: serverId, force: true });
   } catch {
     return interaction.reply({ embeds: [embed("Server not found", "Fare must be in the server you want to activate. Check the ID and make sure Fare has been invited there.")], ephemeral: true });
   }
