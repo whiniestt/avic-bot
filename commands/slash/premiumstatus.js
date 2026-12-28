@@ -1,6 +1,5 @@
 const { SlashCommandBuilder, EmbedBuilder } = require("discord.js");
 const db = require("../../database");
-const ent = require("../../utils/entitlements");
 
 const COLOR = 0x2B2D31;
 const formatDate = value => value == null ? "Lifetime" : `<t:${Math.floor(Number(value) / 1000)}:F> (<t:${Math.floor(Number(value) / 1000)}:R>)`;
