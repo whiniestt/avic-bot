@@ -151,11 +151,13 @@ module.exports = client => {
       channel => channel.isTextBased() && channel.name === name
     );
 
+    const support = channelByName('〢support');
     const suggestions = channelByName('〢suggestions');
     const bugs = channelByName('〢bug﹒reports');
     const avatar = member.user.displayAvatarURL({ extension: 'png', size: 256 });
 
     const links = [
+      support ? '<#' + support.id + '>' : null,
       suggestions ? '<#' + suggestions.id + '>' : null,
       bugs ? '<#' + bugs.id + '>' : null
     ].filter(Boolean).join(' · ');
