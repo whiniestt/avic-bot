@@ -32,7 +32,7 @@ const fs = require("fs");
 const path = require("path");
 
 const db = require("./database");
-const { hasNoPrefix, isBotOwner } = require("./utils/entitlements");
+const { hasNoPrefix, hasServerPremium, isBotOwner } = require("./utils/entitlements");
 const { forwardDmReply } = require("./utils/dmReplyRelay");
 
 function createAfkNotice(message, content, color = 0xD3D3D3, user = message.author) {
@@ -385,6 +385,7 @@ function loadCommands(directory) {
         try {
             const command = require(entryPath);
             if (!command?.name || typeof command.execute !== "function") continue;
+            command.category = path.relative(foldersPath, entryPath).split(path.sep)[0];
 
             client.commands.set(command.name.toLowerCase(), command);
             if (Array.isArray(command.aliases)) {
@@ -802,6 +803,10 @@ if (matchedPrefix) {
         const command = client.commands.get(commandName);
 
         if (!command) return;
+
+        if (command.category === "music" && message.guild && !(await hasServerPremium(message.guild.id))) {
+            return message.reply("The Premium Music System is exclusive to **Server Premium** servers. Ask your server owner to activate Server Premium.");
+        }
 
         // =========================
         // COOLDOWN
