@@ -9,7 +9,7 @@ module.exports = {
             new ButtonBuilder().setCustomId("fare_ent_open:premium").setLabel("User Premium").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("fare_ent_server_info").setLabel("Server Premium").setStyle(ButtonStyle.Secondary),
             new ButtonBuilder().setCustomId("fare_ent_open:noprefix").setLabel("No Prefix").setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId("fare_ent_benefits").setLabel("Benefits").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId("fare_ent_benefits").setLabel("Benefits?").setStyle(ButtonStyle.Primary),
             new ButtonBuilder().setCustomId(`fare_ent_delete_message:${interaction.user.id}`).setEmoji("<:delete:1533526007112400956>").setStyle(ButtonStyle.Secondary)
         );
         const embed = new EmbedBuilder()
