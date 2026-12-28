@@ -33,7 +33,7 @@ module.exports = client => {
             const servers = client.guilds.cache.size;
 
             const desired = [
-                { key: "fare_stats_users", name: `${users.toLocaleString("en-US")} indiv. users` },
+                { key: "fare_stats_users", name: `${users.toLocaleString("en-US")} total users` },
                 { key: "fare_stats_servers", name: `${servers.toLocaleString("en-US")} servers` }
             ];
 
