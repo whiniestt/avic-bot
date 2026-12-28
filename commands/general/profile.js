@@ -4,7 +4,7 @@ const path = require("path");
 const db = require(process.cwd() + "/database");
 const profileDB = require("../../database/profile");
 const { getActiveVoiceSeconds } = require("../../utils/voiceTime");
-const { hasPremium, isBotOwner } = require("../../utils/entitlements");
+const { hasPremium, isBotOwner, hasServerPremiumBadge } = require("../../utils/entitlements");
 
 const WIDTH = 1200;
 const HEIGHT = 720;
@@ -193,7 +193,7 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             { name: "Owner", desc: "Founder and owner of Fare.", file: "152886-frostwhitewinteradonis.png", unlocked: ownerView },
             { name: "Christmas 2026", desc: "Claimed during the Christmas 2026 event.", file: "16_candy_cane.png", unlocked: ownerView || badges.includes("christmas") },
             { name: "Fare Premium", desc: "Active personal Premium.", file: "13_gem.png", unlocked: ownerView || badges.includes("fare_premium") },
-            { name: "Server Premium", desc: "Own a Server Premium server.", file: "07_green_star.png", unlocked: isBotOwner(user.id) },
+            { name: "Server Premium", desc: "Owner of a server with active Server Premium.", file: "07_green_star.png", unlocked: badges.includes("server_premium") },
             { name: "OG", desc: "An early supporter of Fare.", file: "10_gold_medal.png", unlocked: isBotOwner(user.id) },
             { name: "Staff", desc: "Be part of the Fare staff team.", file: "01_tools.png", unlocked: isBotOwner(user.id) },
             { name: "Donor", desc: "Support Fare financially.", file: "02_money_gear.png", unlocked: isBotOwner(user.id) },
@@ -282,6 +282,7 @@ module.exports = {
         const badges = [];
         if (premiumActive) badges.push("fare_premium");
         if (await db.get(`seasonal_badge_christmas_${user.id}`)) badges.push("christmas");
+        if (await hasServerPremiumBadge(user.id, message.client)) badges.push("server_premium");
 
         const makeProfilePanel = (imageName, selectedSection) => {
             const buttons = new ActionRowBuilder().addComponents(
