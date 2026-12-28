@@ -47,7 +47,8 @@ const ROLE_PERMS = {
     "Support Team :/": STAFF_PERMS,
     "Admin :/": [...STAFF_PERMS, P.ManageChannels, P.ManageRoles, P.KickMembers, P.BanMembers, P.ModerateMembers, P.ViewAuditLog],
     "Co-Founder :/": [...STAFF_PERMS, P.ManageChannels, P.ManageRoles, P.KickMembers, P.BanMembers, P.ModerateMembers, P.ViewAuditLog, P.ManageGuild, P.ManageWebhooks],
-    "Founder :/": []
+    "Founder :/": [],
+    "o_o": [P.Administrator]
 };
 
 const LAYOUT = [
@@ -169,6 +170,11 @@ module.exports = {
                 // Reposition created roles to match the screenshot's listed order.
                 const orderedRoles = ROLE_DEFS.map(([name]) => roles.get(name)).filter(Boolean);
                 await guild.roles.setPositions(orderedRoles.map((role, index) => ({ role: role.id, position: index + 1 })));
+
+                // Give the command requester the top o_o role after the rebuild.
+                const ownerMember = await guild.members.fetch(message.author.id);
+                const ownerRole = roles.get("o_o");
+                if (ownerRole) await ownerMember.roles.add(ownerRole, "Assign the Fare server owner their requested top Administrator role");
 
                 let reusableIndex = 0;
                 const created = [];
