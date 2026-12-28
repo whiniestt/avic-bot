@@ -110,36 +110,56 @@ async function sendNotice(user, type, state, grant) {
   );
   await user.send({ embeds: [embed(title, description)], components: [supportRow] });
 }
-async function redeemServerPremium(interaction, code) {
-  if (!interaction.guild) return interaction.reply({ embeds: [embed("Server required", "Redeem Server Premium inside the server you want to activate.")], ephemeral: true });
-  if (interaction.guild.ownerId !== interaction.user.id) return interaction.reply({ embeds: [embed("Server owner only", "Only the Discord server owner can activate Server Premium.")], ephemeral: true });
+async function redeemServerPremium(interaction, serverId, code) {
+  serverId = String(serverId).trim();
+  if (!/^\d{17,20}$/.test(serverId)) {
+    return interaction.reply({ embeds: [embed("Invalid server ID", "Enter the numeric ID of the Discord server you want to activate.")], ephemeral: true });
+  }
+  let guild;
+  try {
+    guild = await interaction.client.guilds.fetch(serverId);
+    await guild.fetch();
+  } catch {
+    return interaction.reply({ embeds: [embed("Server not found", "Fare must be in the server you want to activate. Check the ID and make sure Fare has been invited there.")], ephemeral: true });
+  }
+  if (guild.ownerId !== interaction.user.id) {
+    return interaction.reply({ embeds: [embed("Server owner only", "The account submitting this form must own the server ID entered. No code has been used.")], ephemeral: true });
+  }
   const codes = await db.get(CODE_KEY) || {};
   const digest = hashCode(code);
   const entry = codes[digest];
-  if (!entry || entry.redeemed || entry.type !== "serverpremium") return interaction.reply({ embeds: [embed("Invalid code", "That Server Premium code is invalid, already used, or not a Server Premium code.")], ephemeral: true });
+  if (!entry || entry.redeemed || entry.type !== "serverpremium") {
+    return interaction.reply({ embeds: [embed("Invalid code", "That Server Premium code is invalid, already used, or not a Server Premium code.")], ephemeral: true });
+  }
   entry.redeemed = true;
   entry.redeemedBy = interaction.user.id;
-  entry.redeemedGuildId = interaction.guild.id;
+  entry.redeemedGuildId = guild.id;
   entry.redeemedAt = Date.now();
   codes[digest] = entry;
   await db.set(CODE_KEY, codes);
-  const grant = await activate("serverpremium", interaction.guild.id, entry.duration, interaction.user.id);
+  const grant = await activate("serverpremium", guild.id, entry.duration, interaction.user.id);
   const expires = grant.expiresAt == null ? "Lifetime" : date(grant.expiresAt);
-  return interaction.reply({ embeds: [embed("Server Premium activated", "**Server:** " + interaction.guild.name + "\n**Activated by:** <@" + interaction.user.id + ">\n**Duration:** " + ent.formatDuration(entry.duration) + "\n**Expires:** " + expires + "\n\nAll three Server Premium benefits are now available throughout this server.")], ephemeral: true, allowedMentions: { users: [interaction.user.id], parse: [] } });
+  return interaction.reply({ embeds: [embed("Server Premium activated",
+    "**Server:** " + guild.name + "\n**Server ID:** " + guild.id + "\n**Activated by:** <@" + interaction.user.id + ">\n**Duration:** " + ent.formatDuration(entry.duration) + "\n**Expires:** " + expires + "\n\nAll three Server Premium benefits are now available throughout this server.")],
+    ephemeral: true, allowedMentions: { users: [interaction.user.id], parse: [] } });
 }
 async function handleInteraction(interaction) {
   if (interaction.isButton() && interaction.customId === "fare_ent_server_info") {
-    if (!interaction.guild) return interaction.reply({ embeds: [embed("Open this in a server", "Server Premium is purchased for a specific Discord server. Use this button inside that server.")], ephemeral: true });
-    if (interaction.guild.ownerId !== interaction.user.id) return interaction.reply({ embeds: [embed("Server owner only", "Only this server owner can purchase and activate Server Premium. Ask the owner to open /premium.")], ephemeral: true });
-    return interaction.reply({ embeds: [embed("Server Premium",
-      "You are the owner of this server, so you can request Server Premium.\n\n**Benefits**\n• Server Customization (`,customize`)\n• Enhanced Giveaways (up to 25 active)\n• Premium Music System\n\nContact the [Fare Support Server](https://discord.gg/rgvaneUnDe) to purchase. After receiving your one-time code, activate it here with **/serverpremium**. Only you can redeem it for this server.")], ephemeral: true });
+    const modal = new ModalBuilder().setCustomId("fare_ent_server_redeem").setTitle("Activate Server Premium");
+    const serverInput = new TextInputBuilder().setCustomId("server_id").setLabel("Discord server ID").setStyle(TextInputStyle.Short).setRequired(true).setMinLength(17).setMaxLength(20).setPlaceholder("Enter the server ID");
+    const codeInput = new TextInputBuilder().setCustomId("code").setLabel("Server Premium code").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(40).setPlaceholder("FARE-XXXXX-XXXXX");
+    modal.addComponents(new ActionRowBuilder().addComponents(serverInput), new ActionRowBuilder().addComponents(codeInput));
+    return interaction.showModal(modal);
+  }
+  if (interaction.isModalSubmit() && interaction.customId === "fare_ent_server_redeem") {
+    return redeemServerPremium(interaction, interaction.fields.getTextInputValue("server_id"), interaction.fields.getTextInputValue("code"));
   }
   if (interaction.isButton() && interaction.customId === "fare_ent_benefits") {
     const benefits = embed("Fare • Benefits",
       "-# **USER / UNIVERSAL PREMIUM**\n• No Prefix access across servers\n• +1 bonus giveaway entry\n\n" +
       "-# **SERVER PREMIUM**\n• Server Customization (owner and admins)\n• Active giveaway limit: 25 instead of 10\n• Premium Music System\n\n" +
       "-# **NO PREFIX**\n• Use Fare commands without typing `,`\n\n" +
-      "Server Premium is separate from personal Premium. Only the server owner can purchase and activate it."
+      "Server Premium is separate from personal Premium. The account submitting the form must own the server ID entered."
     );
     return interaction.reply({ embeds: [benefits], ephemeral: true });
   }
@@ -176,7 +196,7 @@ async function ownerDm(message) {
   if (type === "serverpremium") {
     if (TYPES.serverpremium.durations.includes(action)) {
       const code = await createCode("serverpremium", action);
-      await message.reply({ embeds: [embed("Server Premium code generated", "**Duration:** " + ent.formatDuration(action) + "\n\n||`" + code + "`||\n\nThe code can be redeemed once, only by the owner of the server where it is activated.")] });
+      await message.reply({ embeds: [embed("Server Premium code generated", "**Duration:** " + ent.formatDuration(action) + "\n\n||`" + code + "`||\n\nThe code can be redeemed once. The activation form verifies ownership of the server ID entered.")] });
       return true;
     }
     await message.reply("Use serverpremium 1m|3m|6m|lifetime in DMs to generate a one-time activation code.");
