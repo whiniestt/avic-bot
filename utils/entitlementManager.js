@@ -170,7 +170,7 @@ async function handleInteraction(interaction) {
   }
   if (interaction.isButton() && interaction.customId === "fare_ent_benefits") {
     const benefits = embed("Fare • Premium Benefits",
-      "### **User Premium** <:premium:0>\n" +
+      "### **User Premium**\n" +
       "-# Your personal perks follow you across every server where Fare is available.\n" +
       "**__Included perks__**\n" +
       "- **No Prefix access** — use Fare commands without typing `,`.\n" +
