@@ -130,6 +130,12 @@ async function redeemServerPremium(interaction, code) {
   return interaction.reply({ embeds: [embed("Server Premium activated", "**Server:** " + interaction.guild.name + "\n**Activated by:** <@" + interaction.user.id + ">\n**Duration:** " + ent.formatDuration(entry.duration) + "\n**Expires:** " + expires + "\n\nAll three Server Premium benefits are now available throughout this server.")], ephemeral: true, allowedMentions: { users: [interaction.user.id], parse: [] } });
 }
 async function handleInteraction(interaction) {
+  if (interaction.isButton() && interaction.customId === "fare_ent_server_info") {
+    if (!interaction.guild) return interaction.reply({ embeds: [embed("Open this in a server", "Server Premium is purchased for a specific Discord server. Use this button inside that server.")], ephemeral: true });
+    if (interaction.guild.ownerId !== interaction.user.id) return interaction.reply({ embeds: [embed("Server owner only", "Only this server owner can purchase and activate Server Premium. Ask the owner to open /premium.")], ephemeral: true });
+    return interaction.reply({ embeds: [embed("Server Premium",
+      "You are the owner of this server, so you can request Server Premium.\n\n**Benefits**\n• Server Customization (`,customize`)\n• Enhanced Giveaways (up to 25 active)\n• Premium Music System\n\nContact the [Fare Support Server](https://discord.gg/rgvaneUnDe) to purchase. After receiving your one-time code, activate it here with **/serverpremium**. Only you can redeem it for this server.")], ephemeral: true });
+  }
   if (interaction.isButton() && interaction.customId === "fare_ent_benefits") {
     const benefits = embed("Fare • Benefits",
       "-# **USER / UNIVERSAL PREMIUM**\\n• No Prefix access across servers\\n• +1 bonus giveaway entry\\n\\n" +
