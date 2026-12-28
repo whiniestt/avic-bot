@@ -22,7 +22,7 @@ const {
 } = require('discord.js');
 const dns = require('node:dns/promises');
 const net = require('node:net');
-const { hasPremium, isBotOwner } = require('../../utils/entitlements');
+const { hasServerPremium, isBotOwner } = require('../../utils/entitlements');
 
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -967,9 +967,9 @@ module.exports = {
       ));
     }
 
-    if (!(await hasPremium(message.author.id))) {
+    if (!(await hasServerPremium(message.guild.id))) {
       return message.reply(componentMessage(
-        errorText('Customize is available to Premium members only. Ask Fare’s owner to activate Premium for you.'),
+        errorText('Server Customization is a Server Premium perk. Ask this server's owner to activate Server Premium.'),
         0xED4245
       ));
     }
