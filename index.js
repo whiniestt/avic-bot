@@ -436,10 +436,6 @@ const updateStatus = () => {
             name: `${users.toLocaleString("en-US")} Users · ${servers.toLocaleString("en-US")} Servers`,
             type: 3
         },
-        {
-            name: "Claim Christmas Badge • /christmas2026",
-            type: 3
-        }
     ];
     const activity = activities[statusIndex];
     statusIndex = (statusIndex + 1) % activities.length;
@@ -878,31 +874,6 @@ if (matchedPrefix) {
                 args,
                 client
             );
-
-            // Show the Christmas badge reminder only to users who have not claimed it.
-            if (matchedPrefix || isNoPrefix) {
-                const christmasClaim = await db.get(`seasonal_badge_christmas_${message.author.id}`);
-
-                if (!christmasClaim) {
-                    const christmasReminder = new ContainerBuilder()
-                        .setAccentColor(0xD3D3D3)
-                        .addTextDisplayComponents(new TextDisplayBuilder().setContent(
-                            "-# **🎄 CHRISTMAS 2026**\\n**Don't miss the Christmas 2026 badge!**\\n\\nUse **/christmas2026** to claim your limited-time badge.\\n\\n-# <:arrow:1514699753462566953> You must be a member of the [Fare Support Server](https://discord.gg/rgvaneUnDe) to claim it.\\n-# <:arrow:1514699753462566953> Event closes <t:1798551240:R>."
-                        ));
-
-                    const reminderMessage = await message.reply({
-                        components: [christmasReminder],
-                        flags: MessageFlags.IsComponentsV2,
-                        allowedMentions: { parse: [], repliedUser: false }
-                    }).catch(() => null);
-
-                    if (reminderMessage) {
-                        setTimeout(() => {
-                            reminderMessage.delete().catch(() => {});
-                        }, 5 * 60 * 1000);
-                    }
-                }
-            }
 
         } catch (err) {
             console.error(
