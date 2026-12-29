@@ -3,9 +3,6 @@ const {
   TextDisplayBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
-  ButtonBuilder,
-  ButtonStyle,
-  ActionRowBuilder,
   MessageFlags
 } = require('discord.js');
 const db = require('../database');
@@ -25,7 +22,7 @@ const card = content => new ContainerBuilder()
   .setAccentColor(GREY)
   .addTextDisplayComponents(text(content));
 
-function createRulesPayload(commandsUrl) {
+function createRulesPayload() {
   const components = [
     card('## Rules & Guidelines'),
     divider(),
@@ -40,20 +37,6 @@ function createRulesPayload(commandsUrl) {
     card('• **No Malicious Content** — Sharing malware, token loggers, phishing links, backdoors, or harmful code is strictly prohibited. The **Management Team** will take action against violations.'),
     divider()
   ];
-
-  const footer = new ContainerBuilder()
-    .setAccentColor(GREY)
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setLabel('➜')
-          .setStyle(ButtonStyle.Link)
-          .setURL(commandsUrl)
-      )
-    )
-    .addTextDisplayComponents(text('Done reading? Check out # commands.'));
-
-  components.push(footer);
 
   return {
     flags: MessageFlags.IsComponentsV2,
@@ -75,15 +58,7 @@ module.exports = client => {
         throw new Error('Rules channel is unavailable or not text-based.');
       }
 
-      const commandsChannel = await client.channels.fetch(COMMANDS_CHANNEL_ID);
-      if (!commandsChannel || commandsChannel.guildId !== channel.guild.id || !commandsChannel.isTextBased()) {
-        throw new Error('The configured commands channel ID is invalid or is not a text channel in the support server.');
-      }
-
-      const commandsUrl = 'https://discord.com/channels/' +
-        channel.guild.id + '/' + commandsChannel.id;
-
-      const sent = await channel.send(createRulesPayload(commandsUrl));
+      const sent = await channel.send(createRulesPayload());
       await db.set(SENT_KEY, sent.id);
       console.log('[SUPPORT RULES] Rules message sent: ' + sent.id);
     } catch (error) {
