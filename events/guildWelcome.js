@@ -152,7 +152,7 @@ module.exports = client => {
     const embed = new EmbedBuilder()
       .setColor(EMBED_COLOR)
       .setDescription(
-        '▏welcome to **' + member.guild.name + '**\\n\\n' +
+        '▏welcome to **' + member.guild.name + '**\n\n' +
         '<#' + SUPPORT_CHANNEL_ID + '> · <#' + SUGGESTIONS_CHANNEL_ID + '> · <#' + BUGS_CHANNEL_ID + '>'
       )
       .setThumbnail(avatar)
