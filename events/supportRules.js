@@ -40,8 +40,8 @@ module.exports = client => {
         ruleCard('## Rules & Guidelines'),
         ruleCard('• **Be Respectful** — Treat everyone with kindness and professionalism. Don’t do any unnecessary arguments with anyone in the server, whether it’s staff or a normal member.'),
         ruleCard('• **Keep Discussions Relevant** — Always try to use the correct channel in which you need to solve queries or want to text with someone. Use every channel for their own purpose.'),
-        ruleCard('• **No Spam or Excessive Pings** — Avoid flooding chats or abusing mentions. Don’t spam any member or staff unnecessarily, and avoid spam such as NSFW content or advertisements. Violations may result in a permanent ban from the bot and the server.'),
-        ruleCard('• **Staff Decisions** — Staff decisions regarding tickets or other rule violations are final. If you believe a decision by the team is unfair, contact ' + OWNER_MENTION + '.'),
+        ruleCard('• **No Spam or Excessive Pings** — Avoid flooding chats or abusing mentions. Don’t spam members or staff unnecessarily. NSFW content and advertisements are not allowed. Violations may result in a permanent ban from Fare and the server.'),
+        ruleCard('• **Staff Decisions** — Management Team decisions regarding tickets or other rule violations are final. If you believe a decision by the team is unfair, contact ' + OWNER_MENTION + '.'),
         ruleCard('• **No Malicious Content** — Sharing malware, token loggers, phishing links, backdoors, or harmful code is strictly prohibited. The **Management Team** will take action against violations.'),
         ruleCard('**Done reading?** Check out <#1587164408398749836> for support.')
       ];
