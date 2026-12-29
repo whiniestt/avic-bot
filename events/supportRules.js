@@ -11,6 +11,7 @@ const {
 const db = require('../database');
 
 const RULES_CHANNEL_ID = '1575057575194533999';
+const COMMANDS_CHANNEL_ID = '157505757519453399';
 const OWNER_ID = '1530872106399567941';
 const SENT_KEY = 'fare_support_rules_message_sent_v3';
 const GREY = 0x2B2D31;
@@ -74,11 +75,9 @@ module.exports = client => {
         throw new Error('Rules channel is unavailable or not text-based.');
       }
 
-      const commandsChannel = channel.guild.channels.cache.find(
-        item => item.isTextBased() && item.name === 'commands'
-      );
-      if (!commandsChannel) {
-        throw new Error('Could not find the #commands channel in the support server.');
+      const commandsChannel = await client.channels.fetch(COMMANDS_CHANNEL_ID);
+      if (!commandsChannel || commandsChannel.guildId !== channel.guild.id || !commandsChannel.isTextBased()) {
+        throw new Error('The configured commands channel ID is invalid or is not a text channel in the support server.');
       }
 
       const commandsUrl = 'https://discord.com/channels/' +
