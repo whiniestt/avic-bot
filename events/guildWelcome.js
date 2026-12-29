@@ -10,6 +10,7 @@ const {
 const EMBED_COLOR = 0x3D4752;
 const SUPPORT_URL = 'https://discord.gg/R5CRRPaBhA';
 const WEBSITE_URL = 'https://farewaves.vercel.app/';
+const BOT_INVITE_URL = 'https://discord.com/oauth2/authorize?client_id=1514506916993306744&scope=bot%20applications.commands';
 const AUDIT_LOG_RETRY_DELAY_MS = 1500;
 const AUDIT_LOG_MAX_AGE_MS = 5 * 60 * 1000;
 const REMOVAL_CACHE_MAX_AGE_MS = 2 * 60 * 1000;
@@ -162,7 +163,7 @@ module.exports = client => {
       new ButtonBuilder()
         .setLabel('fare')
         .setStyle(ButtonStyle.Link)
-        .setURL(WEBSITE_URL)
+        .setURL(BOT_INVITE_URL)
     );
 
     try {
