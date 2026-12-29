@@ -21,18 +21,42 @@ module.exports = {
 
         try {
             const entries = await db.all();
-            const claimCount = entries.filter(entry =>
+            const claims = entries.filter(entry =>
                 typeof entry.id === "string" &&
                 entry.id.startsWith(CLAIM_PREFIX) &&
                 entry.value &&
                 entry.value.badge === "christmas"
-            ).length;
+            );
+
+            const claimCount = claims.length;
+            const listedClaims = claims.slice(0, 100);
+            const users = await Promise.all(listedClaims.map(async entry => {
+                const userId = entry.id.slice(CLAIM_PREFIX.length);
+                try {
+                    const user = await interaction.client.users.fetch(userId);
+                    const tag = user.tag && user.tag !== user.username ? user.tag : user.username;
+                    return `• ${user.username} — ${tag}`;
+                } catch {
+                    return `• Unknown user — ID: ${userId}`;
+                }
+            }));
+
+            let description = `**Total claims:** ${claimCount.toLocaleString("en-US")}\\n\\n**Claimants**\\n`;
+            let shown = 0;
+            for (const line of users) {
+                if ((description + line + "\\n").length > 3900) break;
+                description += line + "\\n";
+                shown++;
+            }
+            if (shown < claimCount) {
+                description += `\\n…and ${(claimCount - shown).toLocaleString("en-US")} more claimant(s) not displayed.`;
+            }
 
             const embed = new EmbedBuilder()
                 .setColor(0xD3D3D3)
                 .setTitle("🎄 Christmas 2026 Badge Statistics")
-                .setDescription(`**Total claims:** ${claimCount.toLocaleString("en-US")}\n\nCounts unique users with a recorded Christmas 2026 badge claim.`)
-                .setFooter({ text: "Fare · Owner statistics" });
+                .setDescription(description.trimEnd())
+                .setFooter({ text: "Fare · Owner statistics · Names are shown as plain text (no pings)" });
 
             return interaction.editReply({ embeds: [embed] });
         } catch (error) {
