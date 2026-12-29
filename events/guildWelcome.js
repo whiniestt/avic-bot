@@ -4,6 +4,11 @@ const {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
+  ContainerBuilder,
+  TextDisplayBuilder,
+  SectionBuilder,
+  ThumbnailBuilder,
+  MessageFlags,
   PermissionFlagsBits
 } = require('discord.js');
 
@@ -150,14 +155,17 @@ module.exports = client => {
     }
 
     const avatar = member.user.displayAvatarURL({ extension: 'png', size: 256 });
-    const embed = new EmbedBuilder()
-      .setColor(EMBED_COLOR)
-      .setDescription(
-        '▏welcome to **' + member.guild.name + '**\n\n' +
-        '<#' + SUPPORT_CHANNEL_ID + '> · <#' + SUGGESTIONS_CHANNEL_ID + '> · <#' + BUGS_CHANNEL_ID + '>'
-      )
-      .setThumbnail(avatar)
-      .setFooter({ text: 'Member #' + member.guild.memberCount, iconURL: avatar });
+    const container = new ContainerBuilder()
+      .addSectionComponents(
+        new SectionBuilder()
+          .addTextDisplayComponents(
+            new TextDisplayBuilder().setContent(
+              '> welcome to [RiftForge Studios](https://discord.gg/rgvaneUnDe)\\n\\n' +
+              '-# <#' + SUPPORT_CHANNEL_ID + '>  . <#' + SUGGESTIONS_CHANNEL_ID + '>  . <#' + BUGS_CHANNEL_ID + '>'
+            )
+          )
+          .setThumbnailAccessory(new ThumbnailBuilder().setURL(avatar))
+      );
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -169,9 +177,9 @@ module.exports = client => {
     try {
       await welcomeChannel.send({
         content: '<@' + member.id + '>',
-        embeds: [embed],
-        components: [row],
-        allowedMentions: { users: [member.id] }
+        components: [container, row],
+        flags: MessageFlags.IsComponentsV2,
+        allowedMentions: { users: [member.id], parse: [] }
       });
     } catch (error) {
       console.warn('[SUPPORT WELCOME] Send failed:', error?.message || error);
