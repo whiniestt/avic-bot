@@ -160,7 +160,7 @@ module.exports = client => {
         new SectionBuilder()
           .addTextDisplayComponents(
             new TextDisplayBuilder().setContent(
-              '> welcome to [RiftForge Studios](https://discord.gg/rgvaneUnDe)\\n\\n' +
+              '> welcome to [RiftForge Studios](https://discord.gg/rgvaneUnDe)\n\n' +
               '-# <#' + SUPPORT_CHANNEL_ID + '>  . <#' + SUGGESTIONS_CHANNEL_ID + '>  . <#' + BUGS_CHANNEL_ID + '>'
             )
           )
@@ -176,8 +176,11 @@ module.exports = client => {
 
     try {
       await welcomeChannel.send({
-        content: '<@' + member.id + '>',
-        components: [container, row],
+        components: [
+          new TextDisplayBuilder().setContent('<@' + member.id + '>'),
+          container,
+          row
+        ],
         flags: MessageFlags.IsComponentsV2,
         allowedMentions: { users: [member.id], parse: [] }
       });
