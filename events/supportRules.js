@@ -8,9 +8,8 @@ const {
 const db = require('../database');
 
 const RULES_CHANNEL_ID = '1575057575194533999';
-const COMMANDS_CHANNEL_ID = '1575057575194533999';
 const OWNER_ID = '1530872106399567941';
-const SENT_KEY = 'fare_support_rules_message_sent_v3';
+const SENT_KEY = 'fare_support_rules_message_sent_v4';
 const GREY = 0x2B2D31;
 
 const text = content => new TextDisplayBuilder().setContent(content);
@@ -35,7 +34,12 @@ function createRulesPayload() {
     card('• **Staff Decisions** — Staff decisions regarding tickets or any other rule violations are final. If you believe a decision by the team is unfair, contact <@' + OWNER_ID + '>.'),
     divider(),
     card('• **No Malicious Content** — Sharing malware, token loggers, phishing links, backdoors, or harmful code is strictly prohibited. The **Management Team** will take action against violations.'),
-    divider()
+    divider(),
+    card('## Important Notice'),
+    divider(),
+    card('Even if something is not listed here, use common sense and act respectfully. If you follow the rules and use good judgment, you should be fine.'),
+    divider(),
+    card('The **Management Team** reserves the right to timeout, kick, or ban members without prior warning or further explanation if they intentionally break the rules or engage in behaviour that violates Discord’s Terms of Service, including actions not explicitly listed above.')
   ];
 
   return {
