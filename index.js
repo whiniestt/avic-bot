@@ -904,7 +904,7 @@ client.once("clientReady", async () => {
         const localCommandNames = new Set(client.slashCommands.map(command => command.data.name));
         const commands = [
             ...existing
-                .filter(command => !localCommandNames.has(command.name) && command.name !== "noprefix")
+                .filter(command => !localCommandNames.has(command.name) && command.name !== "noprefix" && !["christmas2026", "christmasstats"].includes(command.name))
                 .map(command => command.toJSON()),
 
             ...client.slashCommands.map(command =>
