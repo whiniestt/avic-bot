@@ -3,13 +3,16 @@ const {
   TextDisplayBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
+  ButtonBuilder,
+  ButtonStyle,
+  ActionRowBuilder,
   MessageFlags
 } = require('discord.js');
 const db = require('../database');
 
 const RULES_CHANNEL_ID = '1575057575194533999';
 const OWNER_ID = '1530872106399567941';
-const SENT_KEY = 'fare_support_rules_message_sent_v2';
+const SENT_KEY = 'fare_support_rules_message_sent_v3';
 const GREY = 0x2B2D31;
 
 const text = content => new TextDisplayBuilder().setContent(content);
@@ -17,37 +20,44 @@ const divider = () => new SeparatorBuilder()
   .setDivider(true)
   .setSpacing(SeparatorSpacingSize.Small);
 
-function createRulesPayload() {
-  const container = new ContainerBuilder()
+const card = content => new ContainerBuilder()
+  .setAccentColor(GREY)
+  .addTextDisplayComponents(text(content));
+
+function createRulesPayload(commandsUrl) {
+  const components = [
+    card('## Rules & Guidelines'),
+    divider(),
+    card('• **Be Respectful** — Treat everyone with kindness and professionalism. Don’t do any unnecessary arguments with anyone in the server, whether it’s staff or a regular member.'),
+    divider(),
+    card('• **Keep Discussions Relevant** — Always try to use the correct channel in which you need to solve queries or want to text with someone. Use every channel for their own purpose.'),
+    divider(),
+    card('• **No Spam or Excessive Pings** — Avoid flooding chats or abusing mentions. Don’t spam any member or staff unnecessarily and avoid spam such as NSFW content and advertisements. Violations may result in a permanent ban from Fare and the server.'),
+    divider(),
+    card('• **Staff Decisions** — Staff decisions regarding tickets or any other rule violations are final. If you believe a decision by the team is unfair, contact <@' + OWNER_ID + '>.'),
+    divider(),
+    card('• **No Malicious Content** — Sharing malware, token loggers, phishing links, backdoors, or harmful code is strictly prohibited. The **Management Team** will take action against violations.'),
+    divider()
+  ];
+
+  const footer = new ContainerBuilder()
     .setAccentColor(GREY)
-    .addTextDisplayComponents(text('## Rules & Guidelines'))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(
-      '• **Be Respectful** — Treat everyone with kindness and professionalism. Don’t start unnecessary arguments with anyone in the server, whether staff or a regular member.'
-    ))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(
-      '• **Keep Discussions Relevant** — Always use the correct channel for your queries or conversations. Use every channel for its intended purpose.'
-    ))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(
-      '• **No Spam or Excessive Pings** — Avoid flooding chats or abusing mentions. Don’t spam members or staff unnecessarily. NSFW content and advertisements are prohibited. Violations may result in a permanent ban from Fare and the server.'
-    ))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(
-      '• **Staff Decisions** — Management Team decisions regarding tickets and moderation are final. If you believe a decision is unfair, contact <@' + OWNER_ID + '>.'
-    ))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(
-      '• **No Malicious Content** — Sharing malware, token loggers, phishing links, backdoors, or harmful code is strictly prohibited. The **Management Team** will take action against violations.'
-    ))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text('-# fare_support_rules_message_v2'));
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setLabel('➜')
+          .setStyle(ButtonStyle.Link)
+          .setURL(commandsUrl)
+      )
+    )
+    .addTextDisplayComponents(text('Done reading? Check out # commands.'));
+
+  components.push(footer);
 
   return {
     flags: MessageFlags.IsComponentsV2,
-    components: [container],
-    allowedMentions: { users: [OWNER_ID], parse: [] }
+    components,
+    allowedMentions: { parse: [] }
   };
 }
 
@@ -60,11 +70,21 @@ module.exports = client => {
       }
 
       const channel = await client.channels.fetch(RULES_CHANNEL_ID);
-      if (!channel?.isTextBased() || !channel.messages) {
+      if (!channel?.isTextBased() || !channel.guild) {
         throw new Error('Rules channel is unavailable or not text-based.');
       }
 
-      const sent = await channel.send(createRulesPayload());
+      const commandsChannel = channel.guild.channels.cache.find(
+        item => item.isTextBased() && item.name === 'commands'
+      );
+      if (!commandsChannel) {
+        throw new Error('Could not find the #commands channel in the support server.');
+      }
+
+      const commandsUrl = 'https://discord.com/channels/' +
+        channel.guild.id + '/' + commandsChannel.id;
+
+      const sent = await channel.send(createRulesPayload(commandsUrl));
       await db.set(SENT_KEY, sent.id);
       console.log('[SUPPORT RULES] Rules message sent: ' + sent.id);
     } catch (error) {
