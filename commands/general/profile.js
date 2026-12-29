@@ -207,9 +207,10 @@ async function renderProfile(user, member, data, section, stats, voiceSeconds, r
             { name: "The Million", desc: "Special community milestone.", file: "08_party_popper.png", unlocked: isBotOwner(user.id) },
             { name: "Gifter", desc: "Gift a Fare product to another user.", file: "14_gift.png", unlocked: isBotOwner(user.id) }
         ];
+        const unlockedBadges = catalog.filter(badge => badge.unlocked);
         const cardW = 260, cardH = 68, gapX = 14, gapY = 10;
-        for (let i = 0; i < catalog.length; i++) {
-            const badge = catalog[i];
+        for (let i = 0; i < unlockedBadges.length; i++) {
+            const badge = unlockedBadges[i];
             const col = i % 4, row = Math.floor(i / 4);
             const x = 54 + col * (cardW + gapX), y = 350 + row * (cardH + gapY);
             roundedRect(ctx, x, y, cardW, cardH, 12);
