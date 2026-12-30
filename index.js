@@ -97,6 +97,7 @@ const client = new Client({
 // WEBSITE STATS + LIVE HEALTH API
 // ======================
 const loadedEventModules = new Set();
+const websiteLookupRate = new Map();
 let cpuBaseline = process.cpuUsage();
 let cpuBaselineAt = Date.now();
 
@@ -104,7 +105,7 @@ let cpuBaselineAt = Date.now();
 // WEBSITE STATS API
 // ======================
 
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
 
     const url = new URL(
         req.url,
@@ -141,6 +142,96 @@ http.createServer((req, res) => {
             success: true,
             count: servers.length,
             servers
+        }));
+    }
+
+    // ----------------------
+    // PUBLIC USER LOOKUP
+    // ----------------------
+
+    if (url.pathname === "/api/user") {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "no-store");
+
+        if (req.method !== "GET") {
+            res.writeHead(405, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({
+                success: false,
+                error: "Method not allowed"
+            }));
+        }
+
+        const ip = String(
+            req.headers["x-forwarded-for"] ||
+            req.socket.remoteAddress ||
+            "unknown"
+        ).split(",")[0].trim();
+
+        const now = Date.now();
+        const recent = websiteLookupRate.get(ip);
+
+        if (!recent || now - recent.startedAt > 60000) {
+            websiteLookupRate.set(ip, { startedAt: now, count: 1 });
+        } else if (recent.count >= 20) {
+            res.writeHead(429, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({
+                success: false,
+                error: "Too many lookups. Please try again in a minute."
+            }));
+        } else {
+            recent.count++;
+        }
+
+        const query = String(url.searchParams.get("q") || "").trim();
+
+        if (!query || query.length > 64) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({
+                success: false,
+                error: "Enter a Discord user ID or a username known to Fare."
+            }));
+        }
+
+        let user = null;
+
+        if (/^\\d{17,20}$/.test(query)) {
+            try {
+                user = await client.users.fetch(query);
+            } catch {
+                user = null;
+            }
+        } else {
+            const username = query.replace(/^@/, "").toLowerCase();
+            user = client.users.cache.find(candidate =>
+                candidate.username.toLowerCase() === username ||
+                String(candidate.globalName || "").toLowerCase() === username
+            ) || null;
+        }
+
+        if (!user) {
+            res.writeHead(404, { "Content-Type": "application/json" });
+            return res.end(JSON.stringify({
+                success: false,
+                error: "User not found. Try their Discord ID instead."
+            }));
+        }
+
+        const createdAt = user.createdAt instanceof Date
+            ? user.createdAt.toISOString()
+            : null;
+
+        res.writeHead(200, { "Content-Type": "application/json" });
+        return res.end(JSON.stringify({
+            success: true,
+            user: {
+                id: user.id,
+                username: user.username,
+                displayName: user.globalName || user.username,
+                avatar: user.displayAvatarURL({ extension: "png", size: 256 }),
+                banner: user.bannerURL({ extension: "png", size: 512 }),
+                createdAt,
+                bot: Boolean(user.bot)
+            }
         }));
     }
 
