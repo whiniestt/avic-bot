@@ -216,6 +216,24 @@ http.createServer(async (req, res) => {
             }));
         }
 
+        const mutualServers = await Promise.all(
+            [...client.guilds.cache.values()].map(async guild => {
+                try {
+                    const member = guild.members.cache.get(user.id)
+                        || await guild.members.fetch({ user: user.id, force: false });
+                    if (!member) return null;
+                    return {
+                        id: guild.id,
+                        name: guild.name,
+                        icon: guild.iconURL({ extension: "png", size: 128 }),
+                        members: guild.memberCount || 0
+                    };
+                } catch {
+                    return null;
+                }
+            })
+        );
+
         const createdAt = user.createdAt instanceof Date
             ? user.createdAt.toISOString()
             : null;
@@ -230,7 +248,8 @@ http.createServer(async (req, res) => {
                 avatar: user.displayAvatarURL({ extension: "png", size: 256 }),
                 banner: user.bannerURL({ extension: "png", size: 512 }),
                 createdAt,
-                bot: Boolean(user.bot)
+                bot: Boolean(user.bot),
+                mutualServers: mutualServers.filter(Boolean)
             }
         }));
     }
