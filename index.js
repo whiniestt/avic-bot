@@ -194,7 +194,7 @@ http.createServer(async (req, res) => {
 
         let user = null;
 
-        if (/^\\d{17,20}$/.test(query)) {
+        if (/^\d{17,20}$/.test(query)) {
             try {
                 user = await client.users.fetch(query);
             } catch {
