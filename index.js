@@ -124,6 +124,10 @@ http.createServer((req, res) => {
                 extension: "png",
                 size: 128
             }),
+            banner: guild.bannerURL({
+                extension: "png",
+                size: 512
+            }),
             members: guild.memberCount || 0
         }));
 
