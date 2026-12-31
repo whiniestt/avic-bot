@@ -30,11 +30,11 @@ function createLegalPayload() {
       divider(),
       card('## LEGAL DOCUMENTS'),
       divider(),
-      card('• [Privacy Policy](https://farelol.vercel.app/privacy.html)\n• [Terms of Service](https://farelol.vercel.app/terms.html)'),
+      card('• [Privacy Policy](https://farebot.vercel.app/privacy)\n• [Terms of Service](https://farebot.vercel.app/terms)'),
       divider(),
       card('## IMPORTANT LINKS'),
       divider(),
-      card('[Website](https://farelol.vercel.app/)  •  [Support Server](https://discord.gg/rgvaneUnDe)'),
+      card('[Website](https://farebot.vercel.app/)  •  [Support Server](https://discord.gg/rgvaneUnDe)'),
       divider(),
       card('© 2026 FARE. All rights reserved.\n\nFor help or data-related requests, contact us through the [Support Server](https://discord.gg/rgvaneUnDe).')
     ],
