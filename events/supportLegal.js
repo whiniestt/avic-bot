@@ -8,7 +8,7 @@ const {
 const db = require('../database');
 
 const LEGAL_CHANNEL_ID = '1587164406788133038';
-const SENT_KEY = 'fare_support_legal_message_sent_v1';
+const SENT_KEY = 'fare_support_legal_message_sent_v2';
 const GREY = 0x2B2D31;
 
 const text = content => new TextDisplayBuilder().setContent(content);
