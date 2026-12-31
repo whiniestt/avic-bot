@@ -960,31 +960,31 @@ module.exports = {
   aliases: ['customise'],
 
   async execute(message, args, client) {
-    if (!message.guild || !message.member) {
-      return message.reply(componentMessage(
-        errorText('Use this command inside a server.'),
-        0xED4245
-      ));
+    const guildId = message.guild?.id || 'DM';
+    console.log('[CUSTOMIZE] Command received from ' + (message.author?.id || 'unknown') + ' in ' + guildId);
+    try {
+      if (!message.guild || !message.member) {
+        return message.reply(componentMessage(errorText('Use this command inside a server.'), 0xED4245));
+      }
+      const premiumActive = await hasServerPremium(message.guild.id);
+      console.log('[CUSTOMIZE] Server Premium check for ' + guildId + ': ' + premiumActive);
+      if (!premiumActive) {
+        return message.reply(componentMessage(errorText('Server Customization is a Server Premium perk. Ask this server\'s owner to activate Server Premium.'), 0xED4245));
+      }
+      if (!hasServerOwnerOrAdminPermission(message.guild, message.member)) {
+        return message.reply(componentMessage(errorText(`<@${message.author.id}>: Only the server owner or admins with Manage Server can change Fare’s server profile.`), 0xED4245));
+      }
+      if (!args.length) {
+        console.log('[CUSTOMIZE] Opening menu in ' + guildId);
+        return await showMenu(message, client);
+      }
+      console.log('[CUSTOMIZE] Unexpected arguments in ' + guildId + ': ' + args.join(' '));
+      return message.reply(componentMessage(errorText('Run ,customize without arguments to open the menu.'), 0xED4245));
+    } catch (error) {
+      console.error('[CUSTOMIZE] Command failed:', error?.stack || error);
+      return message.reply(componentMessage(errorText('I could not open the customization menu. Please try again later.'), 0xED4245)).catch(replyError => {
+        console.error('[CUSTOMIZE] Failed to send error response:', replyError?.stack || replyError);
+      });
     }
-
-    if (!(await hasServerPremium(message.guild.id))) {
-      return message.reply(componentMessage(
-        errorText('Server Customization is a Server Premium perk. Ask this server's owner to activate Server Premium.'),
-        0xED4245
-      ));
-    }
-
-    if (!hasServerOwnerOrAdminPermission(message.guild, message.member)) {
-      return message.reply(componentMessage(
-        errorText(`<@${message.author.id}>: Only the server owner or admins with Manage Server can change Fare’s server profile.`),
-        0xED4245
-      ));
-    }
-
-    if (!args.length) {
-      return showMenu(message, client);
-    }
-
-    return;
   }
 };
